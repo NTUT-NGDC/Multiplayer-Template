@@ -35,6 +35,7 @@ func _ready() -> void:
 	await _test_hud()
 	await _test_camera()
 	await _test_pan_camera()
+	await _test_game_feel()
 	_test_audio_and_save()
 	await _test_level_editor()
 	await _test_tool_categories()
@@ -309,6 +310,45 @@ func _test_level_editor() -> void:
 	await get_tree().physics_frame
 
 
+
+## Game Feel：跟著爸爸的訊號播（訊號有參數也接得起來）、畫面震動會動鏡頭再停下來
+func _test_game_feel() -> void:
+	print("--- Game Feel ---")
+	var world: Node2D = Node2D.new()
+	add_child(world)
+	var camera: Camera2D = Camera2D.new()
+	world.add_child(camera)
+	camera.make_current()
+	var source: HealthBar = (load("res://core/hud/health_bar.tscn") as PackedScene).instantiate()
+	world.add_child(source)
+	var sound: SoundOnSignal = (load("res://core/game_feel/sound_on_signal.tscn") as PackedScene).instantiate()
+	sound.trigger_signal = "health_changed"                      # 有一個參數的訊號
+	sound.sound = load("res://core/game_feel/sounds/hurt.wav")
+	source.add_child(sound)
+	var shake: ScreenShake = (load("res://core/game_feel/screen_shake.tscn") as PackedScene).instantiate()
+	shake.trigger_signal = "health_changed"
+	shake.strength = 20.0
+	shake.duration = 0.2
+	source.add_child(shake)
+	await get_tree().process_frame
+	source.damage(10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var player: AudioStreamPlayer = sound.get_child(0) as AudioStreamPlayer if sound.get_child_count() > 0 else null
+	_expect(player != null and player.stream == sound.sound and player.bus == &"SFX", "音效：跟著有參數的訊號播、走 SFX 匯流排")
+	_expect(camera.offset != Vector2.ZERO, "畫面震動：鏡頭偏移了（%s）" % camera.offset)
+	await get_tree().create_timer(0.35).timeout
+	await get_tree().process_frame
+	_expect(camera.offset == Vector2.ZERO, "畫面震動：時間到就停、鏡頭歸位")
+	shake.enabled = false
+	source.damage(10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect(camera.offset == Vector2.ZERO, "總開關關掉：不震")
+	world.queue_free()
+	await get_tree().process_frame
+
+
 func _test_audio_and_save() -> void:
 	print("--- 音量、存檔 ---")
 	var before: float = AudioManager.bgm_volume
@@ -339,7 +379,7 @@ func _test_flow() -> void:
 	var own_levels: Array[String] = config.levels
 	var own_path: String = LevelProgress.save_path
 	LevelProgress.save_path = "user://_test_flow_progress.json"
-	var start: String = config.level_paths()[0]
+	var start: String = "res://core/level_editor/sample/sample_level.tscn"   # 用起手包自己的關卡，不受 game_config 第一關影響（例如連線大廳）
 	config.levels = []
 	(title.get_node("%StartButton") as Button).pressed.emit()
 	_expect((title.get_node("%MessageLabel") as Label).visible and not SceneManager.is_transitioning(), "Levels 空著：提示去設定，不會換場景")

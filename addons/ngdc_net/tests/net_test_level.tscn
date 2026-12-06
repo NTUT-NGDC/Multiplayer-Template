@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="1_spawner"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/stat/stat.tscn" id="2_stat"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="3_round"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/host_only/host_only.tscn" id="4_host_only"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/zone/zone.tscn" id="5_zone"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/interact/interactable.tscn" id="6_interact"]
+
+[node name="NetTestLevel" type="Node2D"]
+
+[node name="PlayerSpawner" parent="." instance=ExtResource("1_spawner")]
+position = Vector2(400, 360)
+
+[node name="Oxygen" parent="." instance=ExtResource("2_stat")]
+
+[node name="NetRound" parent="." instance=ExtResource("3_round")]
+countdown = 0.0
+duration = 0.0
+
+[node name="HostOnly" parent="." instance=ExtResource("4_host_only")]
+
+[node name="Zone" parent="." instance=ExtResource("5_zone")]
+position = Vector2(1000, 600)
+
+[node name="Button" parent="." instance=ExtResource("6_interact")]
+position = Vector2(1000, 200)
+mode = 0

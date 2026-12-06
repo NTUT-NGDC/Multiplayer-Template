@@ -56,6 +56,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 | 製作名單 | 名單寫在 `game_config.tres` 的 Credits（一行一個「職位：名字」） | `core/screens/credits_screen.tscn` |
 | 換場景（有轉場） | `SceneManager.change_scene("res://...")`、`SceneManager.reload()`。**不要直接用 `get_tree().change_scene_to_file()`** | `core/scene_manager/` |
 | BGM／音效 | 場景裡放 `SoundBank` 節點登記名字，`AudioManager.play_bgm("名字")`、`AudioManager.play_sfx("名字")` | `core/audio_manager/` |
+| 音效、畫面震動（Game Feel） | **不用寫程式**：`sound_on_signal.tscn`（音檔直接拖，不用登記）、`screen_shake.tscn` 拖到任何東西底下，檢查器選「跟著爸爸的哪個訊號」。程式裡震：`ScreenShake.shake(強度, 秒數)`。內建 CC0 音效在 `core/game_feel/sounds/` | `core/game_feel/`（[README](../core/game_feel/README.md)） |
 | 存讀檔 | `SaveManager.save({...})`、`SaveManager.load_data()`；`GameSession.game_data` | `core/save_system/` |
 | 分數 | `score_display.tscn` 拖進 CanvasLayer，`add(10)` 加分；group `score` | `core/hud/` |
 | 計時 | `timer_display.tscn`，正數或倒數，倒數到 0 發 `time_up`（可設定時間到就輸／贏） | `core/hud/` |
@@ -67,6 +68,18 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 ### 技術積木（`addons/`）
 
 每週的積木在各自的 repo（例如尋路：NTUT-NGDC/Pathfinding-Template），各組把 `addons/ngdc_<主題>/` 複製進來。**`addons/` 裡有積木的話，先讀它的 README，用現成的積木，不要自己重寫。**
+
+#### 連線積木（`addons/ngdc_net/`）：這是多人連線遊戲，一定要照下面的規則
+
+先讀 [addons/ngdc_net/README.md](../addons/ngdc_net/README.md)。已經有：大廳（開房、找房間、加入）、玩家出生 `PlayerSpawner`、玩家 `NetPlayer`（俯視角、平台）、輸入 `PlayerInput`、數值 `Stat`／`StatBar`、互動 `Interactable`、區域 `Zone`、一局的規則 `NetRound`（倒數、計時、結果、再玩一次）、同步 `NetSync`、只在主機跑 `HostOnly`、生成 `NetSpawner`、事件 `Net.send()`。**不要自己寫連線、大廳、同步、`@rpc`。**
+
+- **主機說了算**：會影響勝負、分數、位置、生成、亂數的程式只在主機跑（開頭 `if not Net.is_host(): return`，或放 `HostOnly` 底下）。客戶端改這些值沒用，下一次同步就被蓋回去
+- **角色不准讀 `Input`**：讀 `player.input.move`、`input.jump_pressed()`、`input.action_pressed()`、`input.interact_held`
+- **要讓每台看到的值**：放 `NetSync`（「每幀傳」：位置；「變了才傳」：顏色、開關）或用 `Stat`。**只發生一次的事**：`Net.send("名字", {資料})`，每台收到 `Net.instance().event`
+- **手感和特效在本機**：音效、震動、粒子接在 signal 或事件上，每台自己播；只給自己看的用 `player.is_me()` 判斷
+- 移動玩家用 `player.teleport(位置)`，不要直接改 RigidBody2D 的 `position`
+- 開工前請使用者填（或幫他填）`docs/game_overview.md` 的**規則表**和**訊息設計表**，照表寫
+- 驗證：一個人 F6 測一次（沒連線時自己就是主機），再請使用者用「除錯 → 自訂執行實例」開 2～3 個視窗測連線
 
 ### 已經設定好的按鍵（`project.godot`，不用再加）
 

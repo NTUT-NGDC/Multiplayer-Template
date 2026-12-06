@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/player/scripts/player_spawner.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/top_down_player.tscn" id="2_player"]
+
+[node name="PlayerSpawner" type="Node2D"]
+script = ExtResource("1_script")
+player_scene = ExtResource("2_player")
+
+[node name="Spawn1" type="Marker2D" parent="."]
+position = Vector2(-60, 0)
+
+[node name="Spawn2" type="Marker2D" parent="."]
+position = Vector2(60, 0)

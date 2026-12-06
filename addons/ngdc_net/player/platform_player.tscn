@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/player/scripts/net_player.gd" id="1_player"]
+[ext_resource type="Script" path="res://addons/ngdc_net/player/scripts/player_input.gd" id="2_input"]
+[ext_resource type="Script" path="res://addons/ngdc_net/player/scripts/platform_mover.gd" id="3_mover"]
+[ext_resource type="Script" path="res://addons/ngdc_net/sync/scripts/net_sync.gd" id="4_sync"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 18.0
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_body"]
+friction = 0.0
+bounce = 0.0
+
+[node name="PlatformPlayer" type="RigidBody2D"]
+physics_material_override = SubResource("PhysicsMaterial_body")
+gravity_scale = 1.6
+collision_layer = 4
+collision_mask = 5
+lock_rotation = true
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="PlayerInput" type="Node" parent="."]
+script = ExtResource("2_input")
+
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("3_mover")
+
+[node name="NetSync" type="MultiplayerSynchronizer" parent="."]
+script = ExtResource("4_sync")
+every_frame = PackedStringArray("position")
+on_change = PackedStringArray("role")

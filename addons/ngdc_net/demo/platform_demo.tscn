@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/demo_ground.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_spawner"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/platform_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]
+
+[node name="PlatformDemo" type="Node2D"]
+
+[node name="Ground" type="StaticBody2D" parent="."]
+script = ExtResource("1_arena")
+obstacles = Array[Rect2]([Rect2(200, 540, 220, 24), Rect2(520, 440, 220, 24), Rect2(860, 340, 220, 24), Rect2(560, 220, 160, 24)])
+
+[node name="PlayerSpawner" parent="." instance=ExtResource("2_spawner")]
+position = Vector2(640, 650)
+player_scene = ExtResource("3_player")
+
+[node name="NetRound" parent="." instance=ExtResource("4_round")]
+countdown = 0.0
+duration = 0.0
+show_timer = false
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="Hint" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 900.0
+offset_bottom = 70.0
+text = "平台移動示範：A／D 左右、W／空白跳。手感在 platform_player.tscn 的 Mover 調"

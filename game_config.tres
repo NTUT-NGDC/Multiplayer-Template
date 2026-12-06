@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_script")
-game_name = "我們的遊戲"
-tagline = "經典玩法＋一個變化"
-levels = Array[String](["res://levels/main.tscn"])
+game_name = "鬼抓人（連線範例）"
+tagline = "區域網路多人遊戲，2～16 人"
+levels = Array[String](["res://addons/ngdc_net/lobby/lobby.tscn"])
 credits = "企劃：（名字）
 程式：（名字）
 美術：（名字）

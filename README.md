@@ -1,95 +1,74 @@
-# NGDC Godot 起手包（Godot-GameJam-Tools）
+# NGDC 連線積木（Multiplayer-Template）
 
-北科遊戲研究社「每週協作專案」和 Game Jam 共用的 Godot 起手包。
+北科遊戲研究社「每週交流會」第 5 週：**網路連線**。
 
-標題畫面、暫停選單、設定、勝利／失敗畫面、製作名單、轉場、音效、存檔、HUD、鏡頭這些每次都要重做的東西都做好了。**不用叫 AI 重寫，額度和時間留給你們的玩法。**
-
-每週還會有一包**技術積木**，拖進場景、改檢查器就能用，沒有 AI 也能組出遊戲。積木和範例在各自的 repo：
-
-| 週次 | 主題 | Repo |
-| --- | --- | --- |
-| W3 | 尋路 | [Pathfinding-Template](https://github.com/NTUT-NGDC/Pathfinding-Template) |
-
-想直接從範例改：用那週的 repo 當 Template 開你們組的 repo（裡面已經有這個起手包）。已經開好 repo 了：把它的 `addons/ngdc_<主題>/` 整個資料夾複製進你們的 `addons/`。
+這個 repo ＝ [起手包 Godot-GameJam-Tools](https://github.com/NTUT-NGDC/Godot-GameJam-Tools) ＋ 連線積木（`addons/ngdc_net/`）＋ 範例遊戲「鬼抓人」（`examples/tag/`）。區域網路、2 人到全場十幾人一起玩；積木拖進場景、改檢查器就能用。
 
 ## 需要準備
 
 | 項目 | 版本 | 說明 |
 | --- | --- | --- |
-| Godot | **4.7.2**（標準版，非 .NET） | [下載頁面](https://godotengine.org/download/archive/4.7.2-stable/)。請用這個版本，其他版本可能打不開專案 |
-| Godot 匯出模板 | 4.7.2 | 匯出網頁版需要，在 Godot 裡「編輯器 → 管理匯出模板」下載 |
-| GitHub 帳號 | | 組隊協作用 |
+| Godot | **4.7.2**（標準版，非 .NET） | [下載頁面](https://godotengine.org/download/archive/4.7.2-stable/)。請用這個版本 |
+| Godot 匯出模板 | 4.7.2 | 匯出 **Windows** 版需要，在 Godot 裡「編輯器 → 管理匯出模板」下載 |
+| Radmin VPN | | **用 Wi-Fi 的人才要裝**，加入社課公布的 Radmin 網路；有線的人不用 |
 
-> 上課時教室網路慢，Godot 和匯出模板會放在社課的 USB 裡。
+> 這週只能玩**區域網路**（同一間教室），而且**網頁版不能連線**，成果請匯出 Windows 版。
 
 ## 開始
 
-1. **一組一個人**按上方綠色的 **Use this template → Create a new repository**，開你們組的 repo，再把組員加成 Collaborator
-2. 每個人 clone 下來，用 Godot 匯入 `project.godot`
-3. 按 `F5` 跑一次：標題 → 開始遊戲 → 按 Esc 暫停，確認都正常
-4. 全組一起填 **[docs/game_overview.md](docs/game_overview.md)**：一句話（經典玩法＋變化）、分工表
-5. 開工！
+1. 按上方綠色的 **Use this template → Create a new repository** 開自己的 repo（這週不強制分組，可以一個人做）
+2. clone 下來，用 Godot 匯入 `project.godot`
+3. 一台電腦測連線：選單 **除錯 → 自訂執行實例** → 打勾「啟用多個實例」，數量填 2 或 3
+4. 按 `F5`：每個視窗都會到標題 → 開始遊戲 → **大廳**。一個按「開房」，其他的在清單點房間加入，主機按「開始」
+5. 玩一局鬼抓人，再看 [examples/tag/README.md](examples/tag/README.md)「不寫程式可以改什麼」
+6. 填 **[docs/game_overview.md](docs/game_overview.md)**：一句話、「我的動作會改變別人的什麼？」、規則表、訊息設計表
 
-## 要改的地方
+第一次開遊戲 Windows 防火牆會跳出來：按**允許**，私人和公用都要勾。
+
+## 連線積木
+
+說明在 **[addons/ngdc_net/README.md](addons/ngdc_net/README.md)**：大廳、玩家、數值（Stat）、互動、區域、一局的規則、同步、只在主機跑、生成。
+
+重點：**規則和結果在主機，手感和特效在每台自己**。角色讀 `PlayerInput`，不要直接讀 `Input`。
+
+## 做自己的遊戲
 
 | 想改什麼 | 改哪裡 |
 | --- | --- |
-| 遊戲名稱、標語、關卡、製作名單 | 雙擊 **`game_config.tres`**，在檢查器改 |
+| 遊戲名稱、製作名單 | 雙擊 **`game_config.tres`**（Levels 保持大廳 `lobby.tscn`，不要拿掉） |
+| 大廳按「開始」進哪一關、最少／最多幾人 | 雙擊 **`net_config.tres`** |
+| 從鬼抓人改 | 直接在 `examples/tag/` 裡改 |
+| 自己做一關 | 在 `levels/` 做，放 PlayerSpawner、NetRound，再把 `net_config.tres` 的關卡換成它 |
+| 音效、畫面震動 | `core/game_feel/`：拖到任何東西底下，選要跟著哪個訊號（[README](core/game_feel/README.md)） |
 
-| 你負責的功能 | `features/<功能名稱>/`（只改你自己的資料夾） |
-| 主場景 | `levels/`（指定一個人負責） |
-| 關卡：按「開始遊戲」要進去的場景 | 雙擊 **`game_config.tres`**，把關卡場景依序拖進 Levels。一關就直接進去；兩關以上會有關卡選擇、下一關、過關解鎖 |
-| 標題畫面的背景圖、字的顏色 | `core/screens/title_screen.tscn` 的檢查器（只改外觀） |
+一個人玩也可以測：直接開關卡場景按 `F6`，自己就是主機。
 
-贏了、輸了：程式裡呼叫 `GameFlow.win("訊息")`、`GameFlow.lose("訊息")`，或在檢查器把 signal 連過去。
+## 上傳作品
+
+1. 「專案 → 匯出」，選 **Windows**，按「匯出專案」，存到 `build/game.exe`
+2. 把 `build/game.exe` 壓成 zip，上傳到 itch.io（Kind of project 選 **Downloadable**），再提交到社團的 Jam：
+
+**🎮 [115-1 北科遊戲研究社交流會作品集](https://itch.io/jam/ntut-ngdc-meetup-115-1)**
 
 ## 資料夾
 
 | 資料夾 | 內容 |
 | --- | --- |
 | `core/` | 起手包，**不要改**（更新時整包換） |
-| `addons/` | 技術積木，**不要改**（從每週的積木 repo 複製進來，更新時整包換） |
-| `features/` | 每個功能一個資料夾、一個人負責 |
-| `levels/` | 主場景，一個人負責組裝 |
-| `shared/` | 大家都會用的東西，改之前先在組裡講 |
-| `docs/` | 遊戲概要、分工表、協作規則、給 AI 的說明 |
-
-## ⚠️ 協作規則（一定要看）
-
-詳細在 **[docs/collaboration.md](docs/collaboration.md)**，重點：
-
-- **每個人只動自己的資料夾**；主場景、`project.godot`、`game_config.tres` 由一個人改
-- **每 20～30 分鐘合併一次**，開工前先 `git pull`
-- `.tscn`、`.tres` 衝突了不要手動合併：選一邊保留，再把另一邊的小改動重做
-- `.uid` 檔要 commit
+| `addons/ngdc_net/` | 連線積木，**不要改**（更新時整包換） |
+| `examples/tag/` | 鬼抓人範例，從範例改的話直接在裡面改 |
+| `features/`、`levels/`、`shared/` | 你們自己的東西 |
+| `docs/` | 遊戲概要、協作規則、給 AI 的說明 |
 
 ## 用 AI 的話
 
-`CLAUDE.md`、`AGENTS.md`、`GEMINI.md` 會讓 Claude Code、Codex、Gemini CLI 自動讀到 **[docs/ai_guide.md](docs/ai_guide.md)**：已經有哪些功能、怎麼用、只能改哪些資料夾。
+`CLAUDE.md`、`AGENTS.md`、`GEMINI.md` 會讓 AI 讀到 **[docs/ai_guide.md](docs/ai_guide.md)**，裡面寫了連線的規則和積木。下指令時把規則表、訊息設計表一起貼給它，例如：
 
-下指令時講清楚：用哪個現成的東西、要做什麼、**不要重寫什麼**。例如：
+> 專案有連線積木（先看 `addons/ngdc_net/README.md`）。在 `features/leak/` 做一個漏洞：放 Interactable 長按 3 秒修好；沒修好時關卡裡的氧氣 Stat 每秒多扣 1。只在主機判斷，不要直接讀 Input，不要改 addons。
 
-> 專案裡已經有 `addons/ngdc_pathfinding` 的生怪器和尋路地圖（說明在它的 README）。幫我在 `features/slow_tower/` 加一種緩速塔：範圍內的敵人速度減半，持續 2 秒。不要重寫生怪器。
-
-## 上傳作品
-
-1. 「專案 → 匯出」，選 **Web**，按「匯出專案」，存到 `build/index.html`
-2. 把 `build` 資料夾裡的檔案全部壓成一個 zip
-3. 上傳到 itch.io（Kind of project 選 HTML），再提交到社團的 Jam：
-
-**🎮 [115-1 北科遊戲研究社交流會作品集](https://itch.io/jam/ntut-ngdc-meetup-115-1)**
-
-## 起手包裡的工具
-
-| 工具 | 說明 |
-| --- | --- |
-| [scene_manager](core/scene_manager/README.md) | 換場景（淡入淡出、Loading 畫面） |
-| [audio_manager](core/audio_manager/README.md) | BGM／音效、音量記住 |
-| [save_system](core/save_system/README.md) | 存讀檔 |
-| [level_editor](core/level_editor/README.md) | 遊戲裡的關卡編輯器（底）：畫、放、上一步、存讀、試玩都有了，只寫自己的工具 |
-
-想幫忙開發起手包：看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+想幫忙開發：看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 授權
 
-- 字型：俐方體 11 號（Cubic 11），SIL Open Font License 1.1，授權全文在 `core/fonts/Cubic_11_OFL.txt`
+- 字型：俐方體 11 號（Cubic 11），SIL Open Font License 1.1，`core/fonts/Cubic_11_OFL.txt`
+- 內建音效：自己合成的 CC0，`core/game_feel/sounds/CREDITS.md`

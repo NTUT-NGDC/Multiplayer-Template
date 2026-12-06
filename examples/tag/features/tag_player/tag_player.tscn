@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/top_down_player.tscn" id="1_base"]
+[ext_resource type="Script" path="res://examples/tag/features/tag_player/scripts/tag_player.gd" id="2_script"]
+
+[node name="TagPlayer" instance=ExtResource("1_base")]
+script = ExtResource("2_script")

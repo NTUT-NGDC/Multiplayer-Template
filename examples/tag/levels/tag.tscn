@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://examples/tag/features/arena/scripts/arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_spawner"]
+[ext_resource type="PackedScene" path="res://examples/tag/features/tag_player/tag_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]
+[ext_resource type="Script" path="res://examples/tag/features/tag_rules/scripts/tag_rules.gd" id="5_rules"]
+[ext_resource type="Script" path="res://examples/tag/features/tag_rules/scripts/tag_hud.gd" id="6_hud"]
+[ext_resource type="PackedScene" path="res://core/game_feel/sound_on_signal.tscn" id="7_sound"]
+[ext_resource type="AudioStream" path="res://core/game_feel/sounds/hurt.wav" id="8_hurt"]
+
+[node name="Tag" type="Node2D"]
+
+[node name="Arena" type="StaticBody2D" parent="."]
+script = ExtResource("1_arena")
+obstacles = Array[Rect2]([Rect2(200, 140, 140, 40), Rect2(940, 140, 140, 40), Rect2(200, 540, 140, 40), Rect2(940, 540, 140, 40), Rect2(560, 120, 160, 36), Rect2(560, 564, 160, 36), Rect2(130, 300, 36, 120), Rect2(1114, 300, 36, 120)])
+
+[node name="PlayerSpawner" parent="." instance=ExtResource("2_spawner")]
+position = Vector2(640, 360)
+player_scene = ExtResource("3_player")
+
+[node name="Spawn1" parent="PlayerSpawner"]
+position = Vector2(230, 0)
+
+[node name="Spawn2" parent="PlayerSpawner"]
+position = Vector2(163, 163)
+
+[node name="Spawn3" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(0, 230)
+
+[node name="Spawn4" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(-163, 163)
+
+[node name="Spawn5" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(-230, 0)
+
+[node name="Spawn6" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(-163, -163)
+
+[node name="Spawn7" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(0, -230)
+
+[node name="Spawn8" type="Marker2D" parent="PlayerSpawner"]
+position = Vector2(163, -163)
+
+[node name="NetRound" parent="." instance=ExtResource("4_round")]
+duration = 90.0
+
+[node name="TagRules" type="Node" parent="." node_paths=PackedStringArray("spawner", "net_round")]
+script = ExtResource("5_rules")
+spawner = NodePath("../PlayerSpawner")
+net_round = NodePath("../NetRound")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")
+
+[node name="Hint" type="Label" parent="HUD"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 424.0
+offset_bottom = 56.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 33
+text = "快逃！"
+
+[node name="CatchSound" parent="HUD" instance=ExtResource("7_sound")]
+unique_name_in_owner = true
+sound = ExtResource("8_hurt")

@@ -1,0 +1,113 @@
+# NGDC 連線積木（`addons/ngdc_net/`）
+
+區域網路多人遊戲（2 人到全場十幾人）。**通訊的部分已經寫好了，你們要設計的是「傳什麼」。**
+
+已經用起手包開好 repo 的組：把整個 `addons/ngdc_net/` 資料夾複製到你們的 `addons/` 就能用（不用改 `project.godot`），再把 `lobby.tscn` 放進 `game_config.tres` 的 Levels、複製一份 `net_config.tres` 到專案最上層。
+
+## 連線怎麼運作：主機說了算
+
+```
+你的電腦（客戶端）           主機（也是一個玩家）                   其他人
+按鍵 ──輸入──────────▶  用每個人的輸入算移動、物理、規則、分數
+                         位置、數值 ──同步──────────────────▶  只顯示結果
+                         「抓到了！」──事件────────────────▶  每台自己播音效、震畫面
+```
+
+- **客戶端只送輸入，主機算全部**。所以加功能就像寫單人遊戲：寫在主機上就好，積木會幫你同步
+- **規則和結果在主機，手感和特效在本機**：分數、勝負、生怪、亂數只在主機；音效、震動、粒子每台自己播
+- 角色**不要直接讀 `Input`**，讀 `PlayerInput`（不然主機會用主機的鍵盤去動別人的角色）
+
+## 開房、加入
+
+1. 標題按「開始遊戲」→ **大廳**：輸入名字
+2. 一個人按「**開房**」當主機；其他人在「找到的房間」點一下加入
+3. 找不到房間：輸入主機大廳上顯示的 IP（例：`192.168.0.18`，Wi-Fi 的人用 26 開頭的 Radmin IP）
+4. 主機按「**開始**」，大家一起進 `net_config.tres` 設定的關卡
+5. 一局結束：主機按「再玩一次」或「回大廳」。遊戲中才加入的人會在大廳等，下一局一起進去
+
+連線中按 **Esc** 是「離開房間」（連線遊戲不能暫停）；**F9** 看連線資訊（我的編號、延遲、人數）。
+
+### 一台電腦測連線
+
+Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instances）→ 打勾「啟用多個實例」，數量填 2～4，按 F5 就會一次開好幾個視窗。一個開房，其他的點房間加入。
+
+### 找不到房間、連不上
+
+| 狀況 | 怎麼辦 |
+| --- | --- |
+| 第一次開遊戲跳出 Windows 防火牆 | 按「允許」，**私人和公用都要勾** |
+| 清單一直是空的 | 手動輸入主機大廳顯示的 IP；有線的人打內網 IP，Wi-Fi（Radmin）的人打 26 開頭的 |
+| 開不了房：埠被占用 | 打開「進階」換一個埠（例 7800），加入的人打 `IP:7800` |
+| 連不上 | 主機有沒有開房、防火牆有沒有允許、是不是在同一個網路（Wi-Fi 的人要裝 Radmin 加入同一個網路） |
+
+## 積木
+
+| 積木 | 拖哪個 | 做什麼 | 常用的 |
+| --- | --- | --- | --- |
+| 玩家出生 | `player/player_spawner.tscn` | 每個人生一隻「玩家場景」；底下的 Marker2D 是出生點，人多時自動排開 | 玩家場景、`get_player(id)` |
+| 玩家（俯視角） | `player/top_down_player.tscn` | 八方向走、互相推得動；顏色和名字照大廳 | `is_me()`、`role`、`peer_id`、`teleport(位置)` |
+| 玩家（平台） | `player/platform_player.tscn` | 左右＋跳，土狼時間、跳躍緩衝 | 同上；手感在 Mover 調 |
+| 數值 | `stat/stat.tscn` | 氧氣、血量、分數；上下限、每秒增減 | `damage()`、`heal()`；signal `changed`、`depleted`、`filled` |
+| 數值條 | `stat/stat_bar.tscn` | 顯示一個 Stat（放 HUD） | 檢查器指定 Stat |
+| 互動 | `interact/interactable.tscn` | 走過去按 E 或長按；需要幾個人、限定角色 | signal `completed(by)` |
+| 區域 | `zone/zone.tscn` | 誰進來、幾個人（壓力板、終點、安全區） | signal `reached`、`count_changed`；需要 0 人＝全部玩家 |
+| 一局的規則 | `round/net_round.tscn` | 倒數、計時、結果畫面、再玩一次 | `end_round("訊息")`；signal `round_started`、`time_up` |
+| 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」 | 子節點的屬性打 `子節點:屬性` |
+| 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
+| 生成 | `spawn/net_spawner.tscn` | 主機生的東西每台都出現 | `spawn(場景, 位置)` |
+
+每個積木的檢查器欄位都有中文說明（滑鼠停在欄位名字上）。
+
+### 怎麼接起來（不寫程式）
+
+在檢查器的「節點」分頁把 signal 連到別的節點的方法。例：
+
+- 兩個人站上壓力板，門就開：Zone 的「需要幾個人」填 2，`reached` 連到門的 `open`
+- 長按 3 秒修好漏洞：Interactable「方式」選長按、「長按幾秒」填 3，`completed` 連到漏洞的 `queue_free`
+- 氧氣用完就輸：Stat（掛在關卡裡＝大家共用）「每秒自動加」填 -2，`depleted` 連到 NetRound 的 `end_round`（訊息在「額外的呼叫參數」填「氧氣用完了」）
+- 全員到終點就贏：Zone「需要幾個人」填 0（全部玩家），`reached` 連到 NetRound 的 `end_round`
+
+## 寫程式的話
+
+```gdscript
+Net.is_host()                 # 我是不是主機（沒連線、一個人玩也是 true）
+Net.my_id()                   # 我的編號（主機是 1）
+Net.player_name(id)           # 名字；Net.player_color(id) 顏色
+Net.game_player_ids()         # 這一局有哪些人
+Net.send("撿到金幣", {"who": 2})   # 每台都會收到 Net.instance().event(名字, 資料, 誰發的)
+player.is_me()                # 這隻是不是我在操作的
+player.input.move             # 方向；input.jump_pressed()、input.action_pressed()、input.interact_held
+```
+
+- **會影響結果的事只在主機做**：開頭寫 `if not Net.is_host(): return`，或放在 HostOnly 底下
+- 要讓大家看到的值：放進 NetSync（或用 Stat）；只發生一次的事：`Net.send()`
+- 主機判斷好了要每台都發同一個 signal：`Net.emit_everywhere(節點, &"signal 名字", [參數])`
+- 移動玩家用 `player.teleport(位置)`，不要直接改 `position`（物理引擎會蓋回去）
+- 不用寫 `@rpc`。做不到的話跟社長說，可能是積木要補的地方
+
+## 設計：先填兩張表
+
+開工前跟 `docs/game_overview.md` 一起填，也可以直接貼給 AI。
+
+**規則表：當 X，如果 Y，就 Z**
+
+| 當（訊號） | 如果（條件） | 就（動作） |
+| --- | --- | --- |
+| 兩個人站在壓力板上 | | 門打開 |
+| 有人長按漏洞 3 秒 | | 漏洞消失 |
+| 氧氣歸零 | | 遊戲結束 |
+
+**訊息設計表：傳什麼**
+
+| 訊息 | 誰發 | 誰說了算 | 內容 | 多久一次 | 每台都要有反應嗎？ |
+| --- | --- | --- | --- | --- | --- |
+| 玩家位置 | 主機（照輸入算） | 主機 | x, y | 每幀（NetSync 每幀傳） | 是 |
+| 撿到金幣 | 主機 | 主機 | 誰、哪顆 | 發生時（Net.send） | 是（音效） |
+| 被撞到 | 主機 | 主機 | 誰 | 發生時（Net.send） | 只有被撞的人震畫面 |
+
+## 測試
+
+```
+godot --headless --path . res://addons/ngdc_net/tests/net_test.tscn         # 主機＋客戶端：找房間、加入、事件、同步、輸入、互動、區域
+godot --headless --path . res://addons/ngdc_net/tests/late_join_test.tscn   # 遊戲中加入，下一局一起進去
+```
