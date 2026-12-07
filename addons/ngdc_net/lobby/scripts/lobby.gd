@@ -22,6 +22,7 @@ var _ip_label: Label
 var _player_list: VBoxContainer
 var _start_button: Button
 var _wait_label: Label
+var _guest_button: Button
 
 
 func _enter_tree() -> void:
@@ -162,6 +163,13 @@ func _on_join_pressed(address: String) -> void:
 	_status.text = "連線中……" if err == OK else "IP 的格式不對"
 
 
+func _on_guest_pressed() -> void:
+	if Net.has_guest():
+		Net.remove_guest()
+	else:
+		Net.add_guest()
+
+
 func _on_join_failed(message: String) -> void:
 	_status.text = message
 	_refresh()
@@ -181,6 +189,8 @@ func _build_room() -> void:
 	_player_list = VBoxContainer.new()
 	_player_list.add_theme_constant_override("separation", 4)
 	_room.add_child(_player_list)
+	_guest_button = _button("", _on_guest_pressed)
+	_room.add_child(_guest_button)
 	var row: HBoxContainer = _row(_room)
 	_start_button = _button("開始", func() -> void: Net.start_game())
 	row.add_child(_start_button)
@@ -203,12 +213,11 @@ func _refresh_room() -> void:
 		_ip_label.text = ""
 	for child: Node in _player_list.get_children():
 		child.queue_free()
-	var ids: Array = net.players.keys()
-	ids.sort()
-	for id: int in ids:
-		var label: Label = _text("■ " + Net.player_name(id) + ("（主機）" if id == 1 else "") + ("（你）" if id == Net.my_id() else ""), 22)
+	for id: int in Net.sort_ids(net.players.keys()):
+		var label: Label = _text("■ " + Net.player_name(id) + ("（主機）" if id == 1 else "") + ("（你）" if Net.is_local(id) else ""), 22)
 		label.add_theme_color_override("font_color", Net.player_color(id))
 		_player_list.add_child(label)
+	_guest_button.text = "移除 2P" if Net.has_guest() else "＋同一台電腦第二個人（2P 用方向鍵、Enter、右 Ctrl）"
 	var min_players: int = NetConfig.current().min_players
 	_start_button.visible = Net.is_host()
 	_start_button.disabled = net.players.size() < min_players or NetConfig.current().game_scene == ""

@@ -77,15 +77,16 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 - **角色不准讀 `Input`**：讀 `player.input.move`、`input.jump_pressed()`、`input.action_pressed()`、`input.interact_held`
 - **要讓每台看到的值**：放 `NetSync`（「每幀傳」：位置；「變了才傳」：顏色、開關）或用 `Stat`。**只發生一次的事**：`Net.send("名字", {資料})`，每台收到 `Net.instance().event`
 - **手感和特效在本機**：音效、震動、粒子接在 signal 或事件上，每台自己播；只給自己看的用 `player.is_me()` 判斷
+- **同一台電腦可能有兩個人（2P）**：2P 的編號是負的。找自己的角色用 `player.is_me()`、`Net.is_local(id)`，**不要寫 `id == Net.my_id()`**；鏡頭跟隨群組填 `local_view`
 - 移動玩家用 `player.teleport(位置)`，不要直接改 RigidBody2D 的 `position`
 - 開工前請使用者填（或幫他填）`docs/game_overview.md` 的**規則表**和**訊息設計表**，照表寫
-- 驗證：一個人 F6 測一次（沒連線時自己就是主機），再請使用者用「除錯 → 自訂執行實例」開 2～3 個視窗測連線
+- 驗證：一個人 F6 測一次（沒連線時自己就是主機；按 Enter 加入 2P，兩個人一起測），再請使用者用「除錯 → 自訂執行實例」開 2～3 個視窗測連線
 
 ### 已經設定好的按鍵（`project.godot`，不用再加）
 
 | 動作名稱 | 按鍵 |
 | --- | --- |
-| `move_up`／`move_down`／`move_left`／`move_right` | WASD、方向鍵 |
+| `move_up`／`move_down`／`move_left`／`move_right` | WASD、方向鍵（有 2P 時 1P 只用 WASD、2P 用方向鍵、Enter、右 Ctrl，`PlayerInput` 自動分好） |
 | `run` | Shift（跑步） |
 | `interact` | E |
 | `attack` | J、空白鍵 |

@@ -1,73 +1,110 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://sv64bm0pep1b"]
 
-[ext_resource type="Script" path="res://examples/tag/features/arena/scripts/arena.gd" id="1_arena"]
+[ext_resource type="Script" uid="uid://dtl1s100aik8" path="res://examples/tag/features/arena/scripts/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_spawner"]
 [ext_resource type="PackedScene" path="res://examples/tag/features/tag_player/tag_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]
-[ext_resource type="Script" path="res://examples/tag/features/tag_rules/scripts/tag_rules.gd" id="5_rules"]
-[ext_resource type="Script" path="res://examples/tag/features/tag_rules/scripts/tag_hud.gd" id="6_hud"]
+[ext_resource type="Script" uid="uid://vqc2xvpcotrn" path="res://examples/tag/features/tag_rules/scripts/tag_rules.gd" id="5_rules"]
+[ext_resource type="Script" uid="uid://dwbvgbh6isogp" path="res://examples/tag/features/tag_rules/scripts/tag_hud.gd" id="6_hud"]
 [ext_resource type="PackedScene" path="res://core/game_feel/sound_on_signal.tscn" id="7_sound"]
-[ext_resource type="AudioStream" path="res://core/game_feel/sounds/hurt.wav" id="8_hurt"]
+[ext_resource type="AudioStream" uid="uid://c2svwxr6mgk6e" path="res://core/game_feel/sounds/hurt.wav" id="8_hurt"]
+[ext_resource type="PackedScene" path="res://examples/tag/features/door/door.tscn" id="9_door"]
+[ext_resource type="Script" uid="uid://b7y8pkedg8bn0" path="res://examples/tag/features/frost/scripts/frost_caster.gd" id="10_frost"]
 
-[node name="Tag" type="Node2D"]
+[node name="Tag" type="Node2D" unique_id=1688696028]
 
-[node name="Arena" type="StaticBody2D" parent="."]
+[node name="Arena" type="StaticBody2D" parent="." unique_id=1384252731]
 script = ExtResource("1_arena")
-obstacles = Array[Rect2]([Rect2(200, 140, 140, 40), Rect2(940, 140, 140, 40), Rect2(200, 540, 140, 40), Rect2(940, 540, 140, 40), Rect2(560, 120, 160, 36), Rect2(560, 564, 160, 36), Rect2(130, 300, 36, 120), Rect2(1114, 300, 36, 120)])
+obstacles = Array[Rect2]([Rect2(300, 24, 24, 146), Rect2(300, 260, 24, 200), Rect2(300, 550, 24, 146), Rect2(956, 24, 24, 146), Rect2(956, 260, 24, 200), Rect2(956, 550, 24, 146), Rect2(560, 290, 40, 16), Rect2(680, 290, 40, 16), Rect2(560, 414, 160, 16), Rect2(560, 290, 16, 140), Rect2(704, 290, 16, 140), Rect2(130, 330, 60, 60), Rect2(1090, 330, 60, 60), Rect2(420, 130, 90, 30), Rect2(770, 560, 90, 30)])
 
-[node name="PlayerSpawner" parent="." instance=ExtResource("2_spawner")]
+[node name="DoorLeft" parent="." unique_id=441106113 instance=ExtResource("9_door")]
+position = Vector2(312, 215)
+collision_mask = 0
+
+[node name="DoorRight" parent="." unique_id=668142714 instance=ExtResource("9_door")]
+position = Vector2(968, 505)
+collision_mask = 0
+
+[node name="DoorHut" parent="." unique_id=1484162400 instance=ExtResource("9_door")]
+position = Vector2(640, 298)
+collision_mask = 0
+size = Vector2(80, 16)
+
+[node name="Frost" type="Node2D" parent="." unique_id=1860859971]
+script = ExtResource("10_frost")
+
+[node name="PlayerSpawner" parent="." unique_id=1837002844 instance=ExtResource("2_spawner")]
 position = Vector2(640, 360)
 player_scene = ExtResource("3_player")
+test_dummies = 3
 
-[node name="Spawn1" parent="PlayerSpawner"]
+[node name="Spawn1" parent="PlayerSpawner" index="0"]
 position = Vector2(230, 0)
 
-[node name="Spawn2" parent="PlayerSpawner"]
+[node name="Spawn2" parent="PlayerSpawner" index="1"]
 position = Vector2(163, 163)
 
-[node name="Spawn3" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn3" type="Marker2D" parent="PlayerSpawner" unique_id=704625138]
 position = Vector2(0, 230)
 
-[node name="Spawn4" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn4" type="Marker2D" parent="PlayerSpawner" unique_id=749640268]
 position = Vector2(-163, 163)
 
-[node name="Spawn5" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn5" type="Marker2D" parent="PlayerSpawner" unique_id=18850725]
 position = Vector2(-230, 0)
 
-[node name="Spawn6" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn6" type="Marker2D" parent="PlayerSpawner" unique_id=1606673487]
 position = Vector2(-163, -163)
 
-[node name="Spawn7" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn7" type="Marker2D" parent="PlayerSpawner" unique_id=1665232942]
 position = Vector2(0, -230)
 
-[node name="Spawn8" type="Marker2D" parent="PlayerSpawner"]
+[node name="Spawn8" type="Marker2D" parent="PlayerSpawner" unique_id=78525855]
 position = Vector2(163, -163)
 
-[node name="NetRound" parent="." instance=ExtResource("4_round")]
-duration = 90.0
+[node name="NetRound" parent="." unique_id=257021479 instance=ExtResource("4_round")]
 
-[node name="TagRules" type="Node" parent="." node_paths=PackedStringArray("spawner", "net_round")]
+[node name="TagRules" type="Node" parent="." unique_id=888390434 node_paths=PackedStringArray("spawner", "net_round")]
 script = ExtResource("5_rules")
+mode = 2
 spawner = NodePath("../PlayerSpawner")
 net_round = NodePath("../NetRound")
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1774843858]
 position = Vector2(640, 360)
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=182835375 node_paths=PackedStringArray("rules", "frost")]
 script = ExtResource("6_hud")
+rules = NodePath("../TagRules")
+frost = NodePath("../Frost")
 
-[node name="Hint" type="Label" parent="HUD"]
+[node name="Hint" type="Label" parent="HUD" unique_id=744770119]
 unique_name_in_owner = true
 offset_left = 24.0
 offset_top = 16.0
-offset_right = 424.0
+offset_right = 824.0
 offset_bottom = 56.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 33
 text = "快逃！"
 
-[node name="CatchSound" parent="HUD" instance=ExtResource("7_sound")]
+[node name="Fuse" type="Label" parent="HUD" unique_id=986534633]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 56.0
+offset_right = 200.0
+offset_bottom = 110.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+
+[node name="CatchSound" parent="HUD" unique_id=341968165 instance=ExtResource("7_sound")]
 unique_name_in_owner = true
 sound = ExtResource("8_hurt")
+
+[editable path="PlayerSpawner"]

@@ -5,6 +5,8 @@ extends Node
 ## 常用的：
 ##   Net.is_host()            我是不是主機（沒連線、一個人玩的時候也是 true）
 ##   Net.my_id()              我的玩家編號（主機是 1）
+##   Net.is_local(id)         這個玩家是不是在這台電腦上玩（我自己，或同一台的 2P）
+##   Net.add_guest()          同一台電腦加第二個人（2P 用方向鍵）
 ##   Net.send("撿到金幣", {"who": 2})   發事件，每台都會收到 Net.instance().event
 ##   Net.player_name(id)、Net.player_color(id)
 ##
@@ -32,6 +34,8 @@ signal visibility_changed()
 
 const LOBBY_SCENE: String = "res://addons/ngdc_net/lobby/lobby.tscn"
 const SETTINGS_FILE: String = "user://net.cfg"
+## 單機測試假人的編號從這裡開始（只有沒連線時才有假人，不會跟真的玩家撞號）
+const DUMMY_ID: int = 1000
 ## 玩家顏色，照加入順序分配
 const COLORS: Array[Color] = [
 	Color("#e6564e"), Color("#4e8fe6"), Color("#5cc46a"), Color("#f2c14e"),
@@ -50,6 +54,8 @@ var playing: bool = false
 var scene_path: String = ""
 ## 我的名字（存在 user://，下次開遊戲還記得）
 var my_name: String = ""
+## 這台電腦要不要第二個人（2P）。離開房間也記得，下次開房、加入會自動帶著
+var local_guest: bool = false
 
 var _max_players: int = 16
 var _port: int = 7777
@@ -126,31 +132,81 @@ static func back_to_lobby() -> void:
 	instance()._back_to_lobby()
 
 
-## 這一局有參加的玩家編號（沒連線時只有自己 1）
+## 這一局有參加的玩家編號（沒連線時只有自己 1，有 2P 再加 -1）
 static func game_player_ids() -> Array[int]:
 	var ids: Array[int] = []
 	if not is_online():
 		ids.append(1)
+		if instance().local_guest:
+			ids.append(-1)
 		return ids
 	for id: int in instance().players:
 		if instance().players[id]["in_game"]:
 			ids.append(id)
-	ids.sort()
-	return ids
+	return sort_ids(ids)
+
+
+## 照加入的順序排：主機、主機的 2P、其他人、他的 2P……
+static func sort_ids(ids: Array) -> Array[int]:
+	var sorted: Array[int] = []
+	sorted.assign(ids)
+	sorted.sort_custom(func(a: int, b: int) -> bool: return absi(a) < absi(b) or (absi(a) == absi(b) and a > b))
+	return sorted
+
+
+## 這個玩家是不是在這台電腦上玩（我自己，或同一台電腦的 2P）。
+## 找「我的角色」用這個（或 NetPlayer.is_me()），不要用 id == Net.my_id()，不然 2P 會被當成別人
+static func is_local(id: int) -> bool:
+	return absi(id) == my_id()
+
+
+## 同一台電腦的第二個人（2P）的編號＝負的自己的編號
+static func guest_id() -> int:
+	return -my_id()
+
+
+## 同一台電腦加第二個人（2P 用方向鍵、Enter、右 Ctrl）。連線中要主機同意（人滿了會被拒絕）
+static func add_guest() -> void:
+	instance()._add_local_guest()
+
+
+## 拿掉同一台電腦的第二個人
+static func remove_guest() -> void:
+	instance()._remove_local_guest()
+
+
+## 這台電腦現在有沒有 2P
+static func has_guest() -> bool:
+	if not is_online():
+		return instance().local_guest
+	return instance().players.has(guest_id())
+
+
+## 是不是單機測試的假人（PlayerSpawner 的「單機測試假人」生的，編號從 DUMMY_ID 開始）
+static func is_dummy(id: int) -> bool:
+	return not is_online() and id >= DUMMY_ID
 
 
 ## 玩家的名字
 static func player_name(id: int) -> String:
 	var info: Dictionary = instance().players.get(id, {})
 	if info.is_empty():
-		return instance().my_name if id == my_id() else "玩家 %d" % id
+		if id == my_id():
+			return instance().my_name
+		if is_dummy(id):
+			return "假人 %d" % (id - DUMMY_ID + 1)
+		return instance().my_name + " 2P" if id == guest_id() else "玩家 %d" % id
 	return info["name"]
 
 
 ## 玩家的顏色
 static func player_color(id: int) -> Color:
 	var info: Dictionary = instance().players.get(id, {})
-	return info["color"] if not info.is_empty() else COLORS[0]
+	if info.is_empty():
+		if is_dummy(id):
+			return COLORS[(id - DUMMY_ID + 2) % COLORS.size()]
+		return COLORS[1] if id < 0 else COLORS[0]
+	return info["color"]
 
 
 ## 畫面中間跳一行字，幾秒後消失
@@ -184,6 +240,7 @@ static func _mp() -> MultiplayerAPI:
 
 func _init() -> void:
 	_load_name()
+	PlayerInput.setup_keys()
 
 
 func _ready() -> void:
@@ -233,6 +290,8 @@ func _host(port: int, max_players: int) -> Error:
 		return err
 	_mp().multiplayer_peer = peer
 	players = {1: {"name": my_name, "color": COLORS[0], "in_game": false}}
+	if local_guest:
+		players[-1] = {"name": my_name + " 2P", "color": COLORS[1], "in_game": false}
 	playing = false
 	players_changed.emit()
 	_announcer().start_announcing()                               # 遊戲中也繼續喊，在大廳的人看得到「遊戲中，下一局加入」
@@ -306,9 +365,12 @@ func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.is_server() or not players.has(id):
 		return
 	players.erase(id)
+	var had_guest: bool = players.erase(-id)                      # 他的 2P 一起走
 	_loaded.erase(id)
 	_sync_room.rpc(players, playing)
 	player_left.emit(id)
+	if had_guest:
+		player_left.emit(-id)
 	players_changed.emit()
 	_check_all_loaded()
 
@@ -347,6 +409,97 @@ func _welcome() -> void:
 	joined.emit()
 	if playing:
 		toast("遊戲進行中，下一局開始時會一起進去")
+	if local_guest:
+		_request_guest.rpc_id(1)                                  # 開房前就說要 2P：加入後順便報名
+
+
+# ---- 同一台電腦的第二個人（2P）----
+
+func _add_local_guest() -> void:
+	local_guest = true
+	if not is_online():
+		player_joined.emit(-1)                                    # 單機：關卡裡的 PlayerSpawner 會把 2P 生出來
+		players_changed.emit()
+	elif multiplayer.is_server():
+		_add_guest_for(1)
+	else:
+		_request_guest.rpc_id(1)
+
+
+func _remove_local_guest() -> void:
+	local_guest = false
+	if not is_online():
+		player_left.emit(-1)
+		players_changed.emit()
+	elif multiplayer.is_server():
+		_remove_guest_for(1)
+	else:
+		_drop_guest.rpc_id(1)
+
+
+## 客戶端 → 主機：我這台要加 2P
+@rpc("any_peer", "reliable")
+func _request_guest() -> void:
+	if multiplayer.is_server():
+		_add_guest_for(multiplayer.get_remote_sender_id())
+
+
+## 客戶端 → 主機：我這台的 2P 不玩了
+@rpc("any_peer", "reliable")
+func _drop_guest() -> void:
+	if multiplayer.is_server():
+		_remove_guest_for(multiplayer.get_remote_sender_id())
+
+
+func _add_guest_for(owner_id: int) -> void:
+	if not players.has(owner_id) or players.has(-owner_id):
+		return
+	if players.size() >= _max_players:
+		_guest_rejected(owner_id, "房間滿了（最多 %d 人），不能加 2P" % _max_players)
+		return
+	players[-owner_id] = {"name": str(players[owner_id]["name"]) + " 2P", "color": _free_color(), "in_game": false}
+	_sync_room.rpc(players, playing)
+	player_joined.emit(-owner_id)
+	players_changed.emit()
+	if playing:
+		_tell(owner_id, "2P 下一局開始時一起進去")
+
+
+func _remove_guest_for(owner_id: int) -> void:
+	if not players.erase(-owner_id):
+		return
+	_sync_room.rpc(players, playing)
+	player_left.emit(-owner_id)
+	players_changed.emit()
+	_check_all_loaded()
+
+
+func _guest_rejected(owner_id: int, message: String) -> void:
+	if owner_id == 1:
+		local_guest = false
+		toast(message)
+	else:
+		_guest_refused.rpc_id(owner_id, message)
+
+
+@rpc("authority", "reliable")
+func _guest_refused(message: String) -> void:
+	local_guest = false
+	toast(message)
+	players_changed.emit()
+
+
+## 主機：在某一台的畫面上跳字
+func _tell(id: int, message: String) -> void:
+	if id == 1:
+		toast(message)
+	else:
+		_toast.rpc_id(id, message)
+
+
+@rpc("authority", "reliable")
+func _toast(message: String) -> void:
+	toast(message)
 
 
 @rpc("authority", "reliable")
@@ -362,7 +515,7 @@ func _sync_room(new_players: Dictionary, is_playing: bool) -> void:
 	players = new_players
 	playing = is_playing
 	for id: int in players:
-		if not old.has(id) and id != my_id():
+		if not old.has(id) and not is_local(id):
 			player_joined.emit(id)
 	for id: int in old:
 		if not players.has(id):
@@ -498,7 +651,7 @@ func _check_all_loaded() -> void:
 	if not multiplayer.is_server() or not playing or _loaded.is_empty():
 		return
 	for id: int in game_player_ids():
-		if not _loaded.has(id):
+		if not _loaded.has(absi(id)):                             # 2P 跟著同一台電腦一起載
 			return
 	if _started_path == scene_path:
 		return

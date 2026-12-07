@@ -22,7 +22,13 @@ extends StaticBody2D
 
 
 func _ready() -> void:
+	add_to_group("arena")
 	_rebuild()
+
+
+## 外牆裡面的範圍（全域座標）。幽靈穿牆時用它擋在場地裡
+func inner_rect() -> Rect2:
+	return Rect2(global_position + Vector2(wall_thickness, wall_thickness), size - Vector2(wall_thickness, wall_thickness) * 2.0)
 
 
 func _rebuild() -> void:

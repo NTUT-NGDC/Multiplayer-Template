@@ -1,3 +1,4 @@
+@tool
 class_name NetSync
 extends MultiplayerSynchronizer
 ## 同步：拖到要同步的東西底下，在檢查器填爸爸的哪些屬性要同步。主機改了，每台都會跟著變。
@@ -26,6 +27,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():                                   # @tool：編輯器才讀得到、存得住檢查器填的屬性（不然存檔會被清掉）
+		return
 	replication_interval = 1.0 / float(NetConfig.current().sync_rate)
 	if multiplayer.is_server():
 		add_visibility_filter(Net.can_see)                        # 還沒載完關卡的人先不要傳，不然他會找不到節點

@@ -2,12 +2,15 @@ extends Node
 ## 鬼抓人範例測試：這個行程當主機，再開一個行程當客戶端，真的玩一局。
 ##   godot --path . res://examples/_tests/tag_test.tscn            （有視窗：會截圖到 user://）
 ##   godot --headless --path . res://examples/_tests/tag_test.tscn
+##   godot --headless --path . res://examples/_tests/tag_test.tscn -- --2p     （兩台各兩人＝4 人）
 ## 測：大廳顯示、抽鬼、抓到換人、事件、時間到的結算、客戶端看到同樣的結果。
 
 const LEVEL: String = "res://examples/tag/levels/tag.tscn"
 const PORT: int = 17787
 
 var _is_client: bool = false
+## 兩台都加 2P（4 個人）
+var _two_p: bool = false
 var _fails: PackedStringArray = []
 var _passes: int = 0
 var _client_pid: int = -1
@@ -16,6 +19,8 @@ var _events: Array[Dictionary] = []
 
 func _ready() -> void:
 	_is_client = OS.get_cmdline_user_args().has("--client")
+	_two_p = OS.get_cmdline_user_args().has("--2p")
+	Net.instance().local_guest = _two_p
 	_run.call_deferred()
 
 
@@ -39,15 +44,19 @@ func _host() -> void:
 	await get_tree().scene_changed
 	_check(Net.host(PORT, 8) == OK, "開房")
 	var args: PackedStringArray = ["--headless", "--log-file", ProjectSettings.globalize_path("user://tag_test_client.log"), "--path", ProjectSettings.globalize_path("res://"), "res://examples/_tests/tag_test.tscn", "--", "--client"]
+	if _two_p:
+		args.append("--2p")
 	_client_pid = OS.create_process(OS.get_executable_path(), args)
-	await _wait(func() -> bool: return Net.instance().players.size() == 2, 20.0)
-	_check(Net.instance().players.size() == 2, "客戶端加入")
+	var total: int = 4 if _two_p else 2
+	await _wait(func() -> bool: return Net.instance().players.size() == total, 20.0)
+	_check(Net.instance().players.size() == total, "客戶端加入（%d 人）" % total)
 	await get_tree().create_timer(0.5).timeout
 	await _shot("tag_lobby.png")
 
 	Net.start_game(LEVEL)
 	await Net.instance().game_started
 	var level: Node = get_tree().current_scene
+	(level.get_node("TagRules") as TagRules).mode = 0             # 測「換人當鬼」（不管關卡現在存的是哪一種）
 	var net_round: NetRound = level.get_node("NetRound") as NetRound
 	await _wait(func() -> bool: return net_round.phase == NetRound.Phase.PLAYING, 6.0)
 	_check(net_round.phase == NetRound.Phase.PLAYING, "倒數完開始了")
@@ -57,17 +66,23 @@ func _host() -> void:
 		if child is NetPlayer:
 			players.append(child)
 	var its: Array[NetPlayer] = players.filter(func(p: NetPlayer) -> bool: return p.role == TagRules.IT)
-	_check(players.size() == 2 and its.size() == 1, "兩個人裡抽出 1 個鬼")
+	_check(players.size() == total and its.size() == 1, "%d 個人裡抽出 1 個鬼" % total)
 	if its.size() != 1:
 		_finish()
 		return
 	var it: NetPlayer = its[0]
-	var runner: NetPlayer = players[0] if players[1] == it else players[1]
+	var runner: NetPlayer = players[0] if players[0] != it else players[1]
+	for other: NetPlayer in players:
+		if other != it and other != runner:
+			other.teleport(it.global_position + Vector2(0, 300))      # 4 人時其他人先站遠一點，不要被順便抓到
 	await get_tree().create_timer(1.6).timeout                     # 等過了剛變鬼的冷卻
 	await _shot("tag_play.png")
-	runner.teleport(it.global_position + Vector2(30, 0))
+	runner.teleport(it.global_position + Vector2(38, 0))
+	await get_tree().create_timer(0.3).timeout
+	_check(runner.role == "" and it.role == TagRules.IT, "只是碰到不算抓到（要衝刺撞到）")
+	(it as TagPlayer)._dash_left = 0.1                             # 主機直接讓鬼衝刺一下（按鍵在 tag_extras_test 測）
 	await _wait(func() -> bool: return runner.role == TagRules.IT, 3.0)
-	_check(runner.role == TagRules.IT and it.role == "", "鬼碰到人：被抓的人變鬼、原本的鬼變回人")
+	_check(runner.role == TagRules.IT and it.role == "", "鬼衝刺撞到人：被抓的人變鬼、原本的鬼變回人")
 	await _wait(func() -> bool: return _has_event("抓到"), 2.0)
 	_check(_has_event("抓到"), "發出「抓到」事件")
 	var mover: TopDownMover = runner.get_node("Mover") as TopDownMover

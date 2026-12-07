@@ -6,11 +6,12 @@ extends RigidBody2D
 ## 現成的：addons/ngdc_net/player/top_down_player.tscn、platform_player.tscn，複製一份改顏色、大小就好。
 ##
 ## 常用的：
-##   player.peer_id           是哪個玩家的
-##   player.is_me()           是不是我在操作的（鏡頭、HUD、只有自己才震畫面，用這個判斷）
+##   player.peer_id           是哪個玩家的（同一台電腦的 2P 是負的：-自己的編號）
+##   player.is_me()           是不是這台電腦在操作的（鏡頭、HUD、只有自己才震畫面，用這個判斷；2P 也算）
 ##   player.role              角色／隊伍，主機設定（例如 "鬼"），每台都會同步、發 role_changed
 ##   player.input             PlayerInput
-## 所有玩家都在 group「players」；我自己那隻另外在「local_player」（鏡頭的跟隨群組填這個）。
+## 所有玩家都在 group「players」；這台電腦的（我和 2P）另外在「local_player」。
+## 鏡頭的跟隨群組填「local_view」：PlayerSpawner 放的點，跟著這台電腦的玩家（有 2P 時在兩個人中間）。
 
 ## 角色／隊伍變了（每台都會收到）
 signal role_changed(role: String)
@@ -67,9 +68,14 @@ func _ready() -> void:
 		add_child(_name_label)
 
 
-## 是不是我在操作的
+## 是不是這台電腦在操作的（我自己，或同一台的 2P）
 func is_me() -> bool:
-	return peer_id == Net.my_id()
+	return Net.is_local(peer_id)
+
+
+## 是不是同一台電腦的第二個人（2P）
+func is_guest() -> bool:
+	return peer_id < 0
 
 
 ## 主機用：瞬間移動到 at（全域座標），速度歸零。重生、傳送用這個，

@@ -27,6 +27,22 @@
 
 連線中按 **Esc** 是「離開房間」（連線遊戲不能暫停）；**F9** 看連線資訊（我的編號、延遲、人數）。
 
+### 同一台電腦兩個人（2P）
+
+一個視窗裡兩個人玩，測規則最快，也可以拿來做「同一台鍵盤兩個人」的遊戲。
+
+| | 移動 | 互動 | 動作／跳 |
+| --- | --- | --- | --- |
+| 只有一個人 | WASD 或方向鍵 | E | 空白鍵、J |
+| 1P | WASD | E | 空白鍵、J |
+| 2P | 方向鍵 | Enter | 右 Ctrl |
+
+- **單機（F6）**：按 Enter 或右 Ctrl，2P 就加入
+- **大廳**：房間裡按「＋同一台電腦第二個人」。主機和加入的人都能加（兩台電腦各兩人＝4 人）；2P 算在人數上限裡，人滿就加不了；本人離開，2P 一起離開
+- 2P 的編號是負的（`-自己的編號`）。找「這台電腦的玩家」用 `player.is_me()` 或 `Net.is_local(id)`，**不要用 `id == Net.my_id()`**，不然 2P 會被當成別人
+- 鏡頭：起手包的 `follow_camera.tscn`「跟隨群組」填 `local_view`，有 2P 時會照在兩個人中間
+- 你們的遊戲不用改：角色讀 `PlayerInput`，就自動支援 2P
+
 ### 一台電腦測連線
 
 Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instances）→ 打勾「啟用多個實例」，數量填 2～4，按 F5 就會一次開好幾個視窗。一個開房，其他的點房間加入。
@@ -44,7 +60,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 
 | 積木 | 拖哪個 | 做什麼 | 常用的 |
 | --- | --- | --- | --- |
-| 玩家出生 | `player/player_spawner.tscn` | 每個人生一隻「玩家場景」；底下的 Marker2D 是出生點，人多時自動排開 | 玩家場景、`get_player(id)` |
+| 玩家出生 | `player/player_spawner.tscn` | 每個人生一隻「玩家場景」；底下的 Marker2D 是出生點，人多時自動排開。「單機測試假人」填幾個，F6 時就多幾個不會動的假人（連線時不會出現） | 玩家場景、單機測試假人、`get_player(id)` |
 | 玩家（俯視角） | `player/top_down_player.tscn` | 八方向走、互相推得動；顏色和名字照大廳 | `is_me()`、`role`、`peer_id`、`teleport(位置)` |
 | 玩家（平台） | `player/platform_player.tscn` | 左右＋跳，土狼時間、跳躍緩衝 | 同上；手感在 Mover 調 |
 | 數值 | `stat/stat.tscn` | 氧氣、血量、分數；上下限、每秒增減 | `damage()`、`heal()`；signal `changed`、`depleted`、`filled` |
@@ -71,11 +87,13 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 
 ```gdscript
 Net.is_host()                 # 我是不是主機（沒連線、一個人玩也是 true）
-Net.my_id()                   # 我的編號（主機是 1）
+Net.my_id()                   # 我的編號（主機是 1）；同一台的 2P 是 -Net.my_id()
+Net.is_local(id)              # 這個玩家是不是在這台電腦上玩（我或 2P）
+Net.add_guest()               # 同一台電腦加 2P；Net.remove_guest()、Net.has_guest()
 Net.player_name(id)           # 名字；Net.player_color(id) 顏色
 Net.game_player_ids()         # 這一局有哪些人
 Net.send("撿到金幣", {"who": 2})   # 每台都會收到 Net.instance().event(名字, 資料, 誰發的)
-player.is_me()                # 這隻是不是我在操作的
+player.is_me()                # 這隻是不是這台電腦在操作的（2P 也算）；player.is_guest() 是不是 2P
 player.input.move             # 方向；input.jump_pressed()、input.action_pressed()、input.interact_held
 ```
 

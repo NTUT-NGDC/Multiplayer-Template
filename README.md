@@ -18,8 +18,8 @@
 
 1. 按上方綠色的 **Use this template → Create a new repository** 開自己的 repo（這週不強制分組，可以一個人做）
 2. clone 下來，用 Godot 匯入 `project.godot`
-3. 一台電腦測連線：選單 **除錯 → 自訂執行實例** → 打勾「啟用多個實例」，數量填 2 或 3
-4. 按 `F5`：每個視窗都會到標題 → 開始遊戲 → **大廳**。一個按「開房」，其他的在清單點房間加入，主機按「開始」
+3. 先一個人測：打開 `examples/tag/levels/tag.tscn` 按 `F6`，再按 **Enter**，第二個人（2P）就加入。1P 用 WASD 移動、空白鍵衝刺、E 開關門；2P 用方向鍵、右 Ctrl、Enter。想玩炸彈版：TagRules 的「規則」改成「炸彈」
+4. 再測連線：選單 **除錯 → 自訂執行實例** → 打勾「啟用多個實例」，數量填 2，按 `F5`。每個視窗都會到標題 → 開始遊戲 → **大廳**。一個按「開房」，另一個在清單點房間加入，主機按「開始」（大廳裡按「＋同一台電腦第二個人」，每個視窗都能多一個 2P）
 5. 玩一局鬼抓人，再看 [examples/tag/README.md](examples/tag/README.md)「不寫程式可以改什麼」
 6. 填 **[docs/game_overview.md](docs/game_overview.md)**：一句話、「我的動作會改變別人的什麼？」、規則表、訊息設計表
 
@@ -41,7 +41,7 @@
 | 自己做一關 | 在 `levels/` 做，放 PlayerSpawner、NetRound，再把 `net_config.tres` 的關卡換成它 |
 | 音效、畫面震動 | `core/game_feel/`：拖到任何東西底下，選要跟著哪個訊號（[README](core/game_feel/README.md)） |
 
-一個人玩也可以測：直接開關卡場景按 `F6`，自己就是主機。
+一個人玩也可以測：直接開關卡場景按 `F6`，自己就是主機；按 Enter 或右 Ctrl 加入 2P。
 
 ## 上傳作品
 
