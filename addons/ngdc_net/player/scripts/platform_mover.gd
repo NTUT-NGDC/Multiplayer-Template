@@ -26,6 +26,8 @@ signal landed()
 
 ## 現在站在地上嗎
 var on_floor: bool = false
+## 腳下踩的東西（地板、別的玩家、箱子；沒踩東西＝null）
+var standing_on: Object = null
 
 var _coyote: float = 0.0
 var _buffer: float = 0.0
@@ -42,17 +44,26 @@ func _physics_process(delta: float) -> void:
 	if not Net.is_host() or _input == null:
 		return
 	var was_on_floor: bool = on_floor
-	on_floor = _body.test_move(_body.global_transform, Vector2(0, 2))     # 往下 2 像素會撞到東西＝站在地上
+	var hit: KinematicCollision2D = KinematicCollision2D.new()
+	on_floor = _body.test_move(_body.global_transform, Vector2(0, 2), hit)   # 往下 2 像素會撞到東西＝站在地上
+	standing_on = hit.get_collider() if on_floor else null
 	if on_floor and not was_on_floor:
 		landed.emit()
 	_coyote = coyote_time if on_floor else _coyote - delta
 	_buffer = jump_buffer if _input.jump_pressed() else _buffer - delta
 	var velocity: Vector2 = _body.linear_velocity
 	var rate: float = acceleration if on_floor else air_acceleration
-	velocity.x = move_toward(velocity.x, _input.move.x * speed, rate * delta)
+	var carry: float = _ground_speed()                                     # 踩在會動的東西上（別人頭上）：跟著走
+	velocity.x = move_toward(velocity.x - carry, _input.move.x * speed, rate * delta) + carry
 	if _buffer > 0.0 and _coyote > 0.0:
 		velocity.y = -jump_speed
 		_buffer = 0.0
 		_coyote = 0.0
 		jumped.emit()
 	_body.linear_velocity = velocity
+
+
+## 腳下的東西往左右走多快（踩在別人頭上時跟著走）
+func _ground_speed() -> float:
+	var body: RigidBody2D = standing_on as RigidBody2D
+	return body.linear_velocity.x if body != null else 0.0

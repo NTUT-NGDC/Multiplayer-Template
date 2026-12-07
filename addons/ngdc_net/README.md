@@ -62,11 +62,14 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | --- | --- | --- | --- |
 | 玩家出生 | `player/player_spawner.tscn` | 每個人生一隻「玩家場景」；底下的 Marker2D 是出生點，人多時自動排開。「單機測試假人」填幾個，F6 時就多幾個不會動的假人（連線時不會出現） | 玩家場景、單機測試假人、`get_player(id)` |
 | 玩家（俯視角） | `player/top_down_player.tscn` | 八方向走、互相推得動；顏色和名字照大廳 | `is_me()`、`role`、`peer_id`、`teleport(位置)` |
-| 玩家（平台） | `player/platform_player.tscn` | 左右＋跳，土狼時間、跳躍緩衝 | 同上；手感在 Mover 調 |
+| 玩家（平台） | `player/platform_player.tscn` | 左右＋跳，土狼時間、跳躍緩衝；站在別人頭上會跟著他走 | 同上；手感在 Mover 調 |
 | 數值 | `stat/stat.tscn` | 氧氣、血量、分數；上下限、每秒增減 | `damage()`、`heal()`；signal `changed`、`depleted`、`filled` |
 | 數值條 | `stat/stat_bar.tscn` | 顯示一個 Stat（放 HUD） | 檢查器指定 Stat |
 | 互動 | `interact/interactable.tscn` | 走過去按 E 或長按；需要幾個人、限定角色 | signal `completed(by)` |
 | 區域 | `zone/zone.tscn` | 誰進來、幾個人（壓力板、終點、安全區） | signal `reached`、`count_changed`；需要 0 人＝全部玩家 |
+| 重生 | `respawn/respawner.tscn` | 掉下去或被打到（`kill(玩家)`）過幾秒復活：從重生旗，或從站在地上的隊友頭上掉下來（像 Pico Park）；等復活時看不見、碰不到 | 在哪裡復活、過幾秒、掉到多低算掉下去；signal `died`、`respawned` |
+| 重生旗 | `respawn/checkpoint.tscn` | 有人碰到就插起來，之後從最後插的那支復活 | signal `activated(by)` |
+| 巡邏怪（平台） | `patrol/patrol_enemy.tscn` | 左右走，撞牆或走到邊緣就回頭；玩家穿得過它 | 速度、往哪走；signal `touched_player(玩家)` 連到 Respawner 的 `kill` |
 | 一局的規則 | `round/net_round.tscn` | 倒數、計時、結果畫面、再玩一次 | `end_round("訊息")`；signal `round_started`、`time_up` |
 | 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」 | 子節點的屬性打 `子節點:屬性` |
 | 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
@@ -82,6 +85,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 - 長按 3 秒修好漏洞：Interactable「方式」選長按、「長按幾秒」填 3，`completed` 連到漏洞的 `queue_free`
 - 氧氣用完就輸：Stat（掛在關卡裡＝大家共用）「每秒自動加」填 -2，`depleted` 連到 NetRound 的 `end_round`（訊息在「額外的呼叫參數」填「氧氣用完了」）
 - 全員到終點就贏：Zone「需要幾個人」填 0（全部玩家），`reached` 連到 NetRound 的 `end_round`
+- 碰到怪就死、過 2 秒復活：巡邏怪的 `touched_player` 連到 Respawner 的 `kill`
 
 ## 寫程式的話
 

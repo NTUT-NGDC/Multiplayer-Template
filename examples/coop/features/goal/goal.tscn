@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/zone/scripts/zone.gd" id="1_zone"]
+
+[node name="Goal" type="Area2D"]
+script = ExtResource("1_zone")
+needed = 0
+size = Vector2(128, 96)
+color = Color(1, 0.85, 0.3, 1)
+label = "終點"

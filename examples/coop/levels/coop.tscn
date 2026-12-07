@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://examples/coop/features/ground/scripts/ground.gd" id="1_ground"]
+[ext_resource type="PackedScene" path="res://examples/coop/features/gate/gate.tscn" id="2_gate"]
+[ext_resource type="PackedScene" path="res://examples/coop/features/plate/plate.tscn" id="3_plate"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/respawn/checkpoint.tscn" id="4_flag"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/patrol/patrol_enemy.tscn" id="5_enemy"]
+[ext_resource type="PackedScene" path="res://examples/coop/features/goal/goal.tscn" id="6_goal"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="7_spawner"]
+[ext_resource type="PackedScene" path="res://examples/coop/features/coop_player/coop_player.tscn" id="8_player"]
+[ext_resource type="Script" path="res://examples/coop/features/chain/scripts/chain.gd" id="9_chain"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/respawn/respawner.tscn" id="10_respawner"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="11_round"]
+[ext_resource type="Script" path="res://examples/coop/features/coop_rules/scripts/coop_rules.gd" id="12_rules"]
+[ext_resource type="Script" path="res://examples/coop/features/coop_camera/scripts/coop_camera.gd" id="13_camera"]
+
+[node name="Coop" type="Node2D" unique_id=473416145]
+
+[node name="Ground" type="StaticBody2D" parent="." unique_id=1397628809]
+script = ExtResource("1_ground")
+blocks = Array[Rect2]([Rect2(1600, 0, 16, 480), Rect2(640, 496, 64, 48), Rect2(2464, 528, 352, 32), Rect2(2144, 576, 224, 32), Rect2(2912, 576, 224, 32), Rect2(16, 640, 2064, 80), Rect2(3200, 640, 624, 80)])
+
+[node name="Gate1" parent="." unique_id=695583026 instance=ExtResource("2_gate")]
+position = Vector2(664, 592)
+collision_mask = 0
+stay_open = true
+
+[node name="Gate2" parent="." unique_id=377929305 instance=ExtResource("2_gate")]
+position = Vector2(1608, 560)
+collision_mask = 0
+size = Vector2(16, 160)
+group = 2
+
+[node name="Plate1" parent="." unique_id=1455589626 instance=ExtResource("3_plate")]
+position = Vector2(672, 488)
+collision_layer = 0
+collision_mask = 5
+
+[node name="Plate2" parent="." unique_id=235770283 instance=ExtResource("3_plate")]
+position = Vector2(1472, 632)
+collision_layer = 0
+collision_mask = 5
+group = 2
+
+[node name="Plate3" parent="." unique_id=611982639 instance=ExtResource("3_plate")]
+position = Vector2(1728, 632)
+collision_layer = 0
+collision_mask = 5
+group = 2
+
+[node name="Checkpoint1" parent="." unique_id=1623679521 instance=ExtResource("4_flag")]
+position = Vector2(1168, 592)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Checkpoint2" parent="." unique_id=1837385847 instance=ExtResource("4_flag")]
+position = Vector2(1936, 592)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Checkpoint3" parent="." unique_id=26458948 instance=ExtResource("4_flag")]
+position = Vector2(3248, 592)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Enemy1" parent="." unique_id=1909758784 instance=ExtResource("5_enemy")]
+position = Vector2(2624, 512)
+collision_layer = 8
+
+[node name="Enemy2" parent="." unique_id=209595455 instance=ExtResource("5_enemy")]
+position = Vector2(3440, 624)
+collision_layer = 8
+start_direction = 0
+
+[node name="Goal" parent="." unique_id=1857591216 instance=ExtResource("6_goal")]
+position = Vector2(3712, 592)
+collision_layer = 0
+collision_mask = 5
+
+[node name="PlayerSpawner" parent="." unique_id=1125075617 instance=ExtResource("7_spawner")]
+player_scene = ExtResource("8_player")
+
+[node name="Spawn1" parent="PlayerSpawner" index="0"]
+position = Vector2(72, 616)
+
+[node name="Spawn2" parent="PlayerSpawner" index="1"]
+position = Vector2(120, 616)
+
+[node name="Spawn3" type="Marker2D" parent="PlayerSpawner" unique_id=1328444497]
+position = Vector2(168, 616)
+
+[node name="Spawn4" type="Marker2D" parent="PlayerSpawner" unique_id=2045982778]
+position = Vector2(216, 616)
+
+[node name="Chain" type="Node2D" parent="." unique_id=759576427]
+script = ExtResource("9_chain")
+enabled = false
+
+[node name="Respawner" parent="." unique_id=1828620485 instance=ExtResource("10_respawner")]
+place = 1
+fall_y = 820.0
+
+[node name="NetRound" parent="." unique_id=1118298780 instance=ExtResource("11_round")]
+duration = 180.0
+time_up_message = "時間到！還有人沒到終點"
+
+[node name="CoopRules" type="Node" parent="." unique_id=504250679 node_paths=PackedStringArray("goal", "net_round", "respawner")]
+script = ExtResource("12_rules")
+goal = NodePath("../Goal")
+net_round = NodePath("../NetRound")
+respawner = NodePath("../Respawner")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=228665058]
+position = Vector2(640, 360)
+script = ExtResource("13_camera")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1521807230]
+
+[node name="Hint" type="Label" parent="HUD" unique_id=251525700]
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 540.0
+offset_bottom = 56.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "全部的人都到終點才算贏・可以踩別人的頭"
+
+[editable path="PlayerSpawner"]

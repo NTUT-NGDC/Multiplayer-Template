@@ -1,0 +1,187 @@
+extends Node
+## 一起過關編輯器的測試：讀關卡、存回去再讀一次一樣、畫地形、放機關和出生點、上一步、規則頁、試玩。
+##   godot --headless --path . res://examples/_tests/coop_editor_test.tscn
+## 會在 levels/ 存一個暫時的關卡，測完刪掉。
+
+const LEVEL: String = "res://examples/coop/levels/coop.tscn"
+const TEMP: String = "res://examples/coop/levels/_editor_test.tscn"
+
+var _fails: PackedStringArray = []
+var _passes: int = 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	get_tree().create_timer(60.0).timeout.connect(func() -> void: _finish("超過 60 秒，測試卡住了"))
+	_test_read()
+	_test_round_trip()
+	await _test_editor()
+	_remove(TEMP)
+	LevelEditor.forget_sessions()
+	_finish()
+
+
+## 讀範例關卡
+func _test_read() -> void:
+	var map: CoopMap = CoopMap.read(LEVEL)
+	_check(map != null and map.size == Vector2i(240, 45), "讀關卡：240×45 格（三個畫面寬）")
+	if map == null:
+		return
+	var level: Node = (load(LEVEL) as PackedScene).instantiate()
+	var cells: int = 0
+	for rect: Rect2 in (level.get_node("Ground") as CoopGround).blocks:
+		cells += int(rect.get_area()) / (CoopMap.CELL * CoopMap.CELL)
+	level.free()
+	_check(map.walls.size() == cells, "讀關卡：地形變成 %d 格（跟長方形加起來一樣）" % map.walls.size())
+	var counts: Dictionary = {}
+	for thing: Dictionary in map.things:
+		counts[thing["kind"]] = int(counts.get(thing["kind"], 0)) + 1
+	_check(counts == {"gate": 2, "plate": 3, "checkpoint": 3, "enemy": 2, "goal": 1}, "讀關卡：2 道門、3 塊壓力板、3 支重生旗、2 隻巡邏怪、1 個終點 %s" % counts)
+	var gate: Dictionary = _thing_named(map, "Gate2")
+	_check(not gate.is_empty() and gate["vertical"] and gate["length"] == 10 and gate["cell"] == Vector2i(100, 30) and gate["values"]["group"] == 2, "讀關卡：第 2 道門是直的、10 格、在 (100, 30)、第 2 組")
+	var plate: Dictionary = _thing_named(map, "Plate1")
+	_check(not plate.is_empty() and plate["cell"] == Vector2i(40, 30), "讀關卡：高牆上的壓力板在 (40, 30)")
+	_check(_thing_named(map, "Enemy2").get("values", {}).get("start_direction", -1) == 0, "讀關卡：第 2 隻巡邏怪一開始往左")
+	_check(map.spawns.size() == 4 and map.spawns[0] == Vector2(72, 616), "讀關卡：4 個出生點，第 1 個在 (72, 616)")
+	_check(map.settings.has("Chain") and map.settings["Chain"]["enabled"] == false and map.settings["NetRound"]["duration"] == 180.0, "讀關卡：規則的數值（鏈子關著、一局 180 秒）")
+	_check(map.problem().is_empty(), "讀關卡：沒有問題，可以玩")
+
+
+## 存成另一關再讀回來；改了再存，其他節點還在
+func _test_round_trip() -> void:
+	_remove(TEMP)
+	var map: CoopMap = CoopMap.read(LEVEL)
+	map.map_name = "_editor_test"
+	_check(map.write(TEMP) == OK, "存檔：存成新的關卡")
+	var again: CoopMap = CoopMap.read(TEMP)
+	_check(again != null and again.walls == map.walls and again.spawns == map.spawns and again.size == map.size, "存了再讀：地形、出生點、大小都一樣")
+	_check(again != null and _things_key(again) == _things_key(map), "存了再讀：機關一樣（位置、種類、數值）")
+	var text: String = FileAccess.get_file_as_string(TEMP)
+	_check(text.contains("[editable path=\"PlayerSpawner\"]"), "存檔：出生點的 Editable Children 有開")
+	again.set_wall(Vector2i(5, 5), true)
+	again.things.remove_at(again.things.find(_thing_named(again, "Enemy1")))
+	again.spawns.resize(2)
+	again.settings["Chain"]["enabled"] = true
+	_thing_named(again, "Plate2")["values"]["needed"] = 2
+	_check(again.write(TEMP) == OK, "存檔：改了再存")
+	var third: CoopMap = CoopMap.read(TEMP)
+	_check(third != null and third.walls.has(Vector2i(5, 5)) and _thing_named(third, "Enemy1").is_empty() and third.spawns.size() == 2, "改了再讀：多一格地形、少一隻怪、剩 2 個出生點")
+	_check(third != null and third.settings["Chain"]["enabled"] == true and _thing_named(third, "Plate2")["values"]["needed"] == 2, "改了再讀：鏈子打開、壓力板要 2 個人")
+	var level: Node = (load(TEMP) as PackedScene).instantiate()
+	_check(level.has_node("HUD/Hint") and level.has_node("CoopRules") and level.has_node("Camera2D"), "改了再讀：HUD、規則、鏡頭這些沒管的節點都還在")
+	_check((level.get_node("CoopRules") as CoopRules).goal == level.get_node("Goal"), "改了再讀：規則還接著終點")
+	level.free()
+
+
+func _test_editor() -> void:
+	LevelEditor.forget_sessions()
+	var editor: LevelEditor = (load("res://examples/coop/map_editor/map_editor.tscn") as PackedScene).instantiate()
+	add_child(editor)
+	await get_tree().process_frame
+	_check(editor.load_map(LEVEL), "編輯器：讀得到範例關卡")
+	var map: CoopMap = editor.map
+	var walls: int = map.walls.size()
+	editor.set_tool(0)
+	editor.set_shape(LevelEditor.Shape.RECT)
+	editor.press(editor.cell_center(Vector2i(20, 10)), false)
+	editor.release(editor.cell_center(Vector2i(22, 11)))
+	_check(map.walls.size() == walls + 6, "編輯器：拉一個 3×2 的地形")
+	editor.press(editor.cell_center(Vector2i(20, 10)), true)
+	editor.release(editor.cell_center(Vector2i(20, 11)))
+	_check(map.walls.size() == walls + 4, "編輯器：右鍵擦掉 2 格")
+	var count: int = map.things.size()
+	editor.set_tool(6)                                            # 直的門
+	editor.place(Vector2i(60, 36))
+	var gate: Dictionary = map.things[map.things.size() - 1]
+	_check(map.things.size() == count + 1 and gate["kind"] == "gate" and gate["vertical"] and gate["values"]["group"] == 3, "編輯器：放一扇直的門，自動用還沒用過的第 3 組")
+	editor.set_tool(5)                                            # 壓力板
+	editor.place(Vector2i(55, 39))
+	var plate: Dictionary = map.things[map.things.size() - 1]
+	_check(plate["kind"] == "plate" and plate["values"]["group"] == 3 and plate["cell"] == Vector2i(53, 39), "編輯器：接著放的壓力板也是第 3 組，點的那格在底下正中間")
+	var panel: CoopThingPanel = editor.get("_thing_panel")
+	_check(panel.visible and panel.index == map.things.size() - 1, "編輯器：放好的機關自動選起來，右邊看得到它的數值")
+	editor.set_tool(7)                                            # 橫的門放在地形上：地形會打開
+	editor.place(Vector2i(30, 41))
+	_check(not map.walls.has(Vector2i(30, 41)), "編輯器：門放在地形上，底下的地形拿掉")
+	_check(editor.call("delete_thing", map.things.size() - 1) and map.things.size() == count + 2 and not panel.visible, "編輯器：刪掉門，面板關起來")
+	editor.undo()
+	_check(map.things.size() == count + 3, "編輯器：上一步，門回來")
+	editor.set_tool(3)                                            # 終點：只能有一個，點了就搬過去
+	editor.place(Vector2i(200, 39))
+	_check(map.things.filter(func(t: Dictionary) -> bool: return t["kind"] == "goal").size() == 1 and CoopMap.anchor_cell(map.goal()) == Vector2i(200, 39), "編輯器：終點只有一個，點哪裡就搬過去")
+	_check(not editor.call("delete_thing", map.things.find(map.goal())), "編輯器：終點不能刪")
+	editor.set_tool(2)                                            # 出生點
+	_check(not editor.place(Vector2i(20, 38)), "編輯器：出生點最多 4 個")
+	_check(editor.unplace(Vector2i(13, 38)) and map.spawns.size() == 3, "編輯器：右鍵拿掉出生點")
+	_check(not editor.place(Vector2i(20, 42)), "編輯器：出生點不能放在地形裡")
+	var rules: CoopRulePage = editor.get("_rule_page")
+	rules.call("_set_value", "Chain", "enabled", true)
+	_check(map.settings["Chain"]["enabled"] == true, "編輯器：規則頁打開鏈子")
+	editor.undo()
+	_check(map.settings["Chain"]["enabled"] == false, "編輯器：規則也能上一步")
+	rules.call("_set_value", "PlayerSpawner", "test_dummies", 1)    # 範例關卡沒有假人，這裡開一個
+	_check(editor.start_test(), "編輯器：試玩")
+	var spawner: PlayerSpawner = null
+	for i: int in 30:
+		await get_tree().physics_frame
+		var play: Node = editor.get("_play")
+		spawner = play.get_node_or_null("PlayerSpawner") as PlayerSpawner if play != null else null
+		if spawner != null and spawner.get_player(1) != null:
+			break
+	var players: int = 0
+	if spawner != null:
+		for child: Node in spawner.get_children():
+			if child is NetPlayer:
+				players += 1
+	_check(players == 2, "編輯器：試玩有自己＋1 個假人（%d 個）" % players)
+	var play_level: Node = editor.get("_play")
+	_check(play_level != null and play_level.get_children().filter(func(n: Node) -> bool: return n is CoopGate).size() == 4, "編輯器：試玩用的是改過的地圖（4 道門）")
+	editor.stop_test()
+	await get_tree().process_frame
+	_check(not editor.is_testing(), "編輯器：停止試玩")
+	editor.queue_free()
+	await get_tree().process_frame
+
+
+func _thing_named(map: CoopMap, text: String) -> Dictionary:
+	for thing: Dictionary in map.things:
+		if thing["name"] == text:
+			return thing
+	return {}
+
+
+func _things_key(map: CoopMap) -> String:
+	var parts: PackedStringArray = []
+	for thing: Dictionary in map.things:
+		parts.append(str([thing["name"], thing["kind"], thing["cell"], thing.get("vertical"), thing.get("length"), thing["values"]]))
+	parts.sort()
+	return "|".join(parts)
+
+
+func _remove(path: String) -> void:
+	for file: String in [path, path + ".uid"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+
+
+func _check(ok: bool, text: String) -> void:
+	if ok:
+		_passes += 1
+		print("  PASS ", text)
+	else:
+		_fails.append(text)
+		print("  FAIL ", text)
+
+
+func _finish(error: String = "") -> void:
+	if not error.is_empty():
+		_fails.append(error)
+	_remove(TEMP)
+	if _fails.is_empty():
+		print("[一起過關編輯器測試] 全部 PASS（%d 項）" % _passes)
+	else:
+		print("[一起過關編輯器測試] %d 項 FAIL：%s" % [_fails.size(), "、".join(_fails)])
+	get_tree().quit(0 if _fails.is_empty() else 1)

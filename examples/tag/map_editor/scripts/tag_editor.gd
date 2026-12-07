@@ -270,6 +270,8 @@ func use_for_hosting() -> void:
 		return
 	var config: NetConfig = NetConfig.current()
 	config.game_scene = path
+	config.min_players = 2
+	config.max_players = 16                                       # 別的範例（一起過關 2～4 人）改過的話改回來
 	var error: Error = ResourceSaver.save(config, NetConfig.PATH)
 	if error != OK:
 		say("改不了：%s（匯出的遊戲不能改，要在 Godot 編輯器裡按 F6）" % error_string(error))

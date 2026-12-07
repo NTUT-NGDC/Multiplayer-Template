@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/patrol/scripts/patrol_enemy.gd" id="1_script"]
+
+[node name="PatrolEnemy" type="CharacterBody2D"]
+script = ExtResource("1_script")

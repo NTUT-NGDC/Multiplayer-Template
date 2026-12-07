@@ -71,7 +71,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 
 #### 連線積木（`addons/ngdc_net/`）：這是多人連線遊戲，一定要照下面的規則
 
-先讀 [addons/ngdc_net/README.md](../addons/ngdc_net/README.md)。已經有：大廳（開房、找房間、加入）、玩家出生 `PlayerSpawner`、玩家 `NetPlayer`（俯視角、平台）、輸入 `PlayerInput`、數值 `Stat`／`StatBar`、互動 `Interactable`、區域 `Zone`、一局的規則 `NetRound`（倒數、計時、結果、再玩一次）、同步 `NetSync`、只在主機跑 `HostOnly`、生成 `NetSpawner`、事件 `Net.send()`。**不要自己寫連線、大廳、同步、`@rpc`。**
+先讀 [addons/ngdc_net/README.md](../addons/ngdc_net/README.md)。已經有：大廳（開房、找房間、加入）、玩家出生 `PlayerSpawner`、玩家 `NetPlayer`（俯視角、平台）、輸入 `PlayerInput`、數值 `Stat`／`StatBar`、互動 `Interactable`、區域 `Zone`、重生 `Respawner`／重生旗 `Checkpoint`、巡邏怪 `PatrolEnemy`（平台）、一局的規則 `NetRound`（倒數、計時、結果、再玩一次）、同步 `NetSync`、只在主機跑 `HostOnly`、生成 `NetSpawner`、事件 `Net.send()`。**不要自己寫連線、大廳、同步、`@rpc`。**
 
 - **主機說了算**：會影響勝負、分數、位置、生成、亂數的程式只在主機跑（開頭 `if not Net.is_host(): return`，或放 `HostOnly` 底下）。客戶端改這些值沒用，下一次同步就被蓋回去
 - **角色不准讀 `Input`**：讀 `player.input.move`、`input.jump_pressed()`、`input.action_pressed()`、`input.interact_held`

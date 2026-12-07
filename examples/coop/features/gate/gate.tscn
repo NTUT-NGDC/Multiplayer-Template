@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://examples/coop/features/gate/scripts/gate.gd" id="1_gate"]
+
+[node name="Gate" type="StaticBody2D"]
+script = ExtResource("1_gate")

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://examples/_tests/scripts/coop_net_test.gd" id="1_test"]
+
+[node name="CoopNetTest" type="Node"]
+script = ExtResource("1_test")
