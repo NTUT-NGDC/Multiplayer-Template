@@ -14,7 +14,7 @@ enum State { OPEN, CLOSED, SEALED }
 
 @export_group("外觀")
 ## 門的大小（像素）。直的門寬小高大，橫的門寬大高小
-@export var size: Vector2 = Vector2(24, 90):
+@export var size: Vector2 = Vector2(16, 80):
 	set(value):
 		size = value
 		_rebuild()

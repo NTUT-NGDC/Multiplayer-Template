@@ -156,7 +156,7 @@ func _host() -> void:
 	p2.teleport(Vector2(70, 360))
 	await _press(KEY_LEFT)
 	await get_tree().create_timer(0.6).timeout
-	_check(p2.global_position.x >= 41.0 and p2.global_position.x < 50.0, "幽靈往左飄：停在外牆裡面，飄不出場地（x＝%d）" % int(p2.global_position.x))
+	_check(p2.global_position.x >= 33.0 and p2.global_position.x < 42.0, "幽靈往左飄：停在外牆裡面，飄不出場地（x＝%d）" % int(p2.global_position.x))
 	await _release(KEY_LEFT)
 	await _wait(func() -> bool: return rules.fuse_shown < 0, 0.5)
 	_check(rules.fuse_shown < 0, "休息中：顯示下一顆炸彈倒數（%d）" % rules.fuse_shown)

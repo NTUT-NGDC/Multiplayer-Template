@@ -9,7 +9,7 @@ extends StaticBody2D
 		size = value
 		_rebuild()
 ## 牆的厚度
-@export_range(8, 200, 1, "suffix:px") var wall_thickness: float = 24.0
+@export_range(8, 200, 1, "suffix:px") var wall_thickness: float = 16.0
 ## 障礙物（每一塊是一個長方形：位置 x、y，寬、高）
 @export var obstacles: Array[Rect2] = []:
 	set(value):

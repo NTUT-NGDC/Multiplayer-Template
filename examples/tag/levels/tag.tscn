@@ -15,20 +15,23 @@
 
 [node name="Arena" type="StaticBody2D" parent="." unique_id=1384252731]
 script = ExtResource("1_arena")
-obstacles = Array[Rect2]([Rect2(300, 24, 24, 146), Rect2(300, 260, 24, 200), Rect2(300, 550, 24, 146), Rect2(956, 24, 24, 146), Rect2(956, 260, 24, 200), Rect2(956, 550, 24, 146), Rect2(560, 290, 40, 16), Rect2(680, 290, 40, 16), Rect2(560, 414, 160, 16), Rect2(560, 290, 16, 140), Rect2(704, 290, 16, 140), Rect2(130, 330, 60, 60), Rect2(1090, 330, 60, 60), Rect2(420, 130, 90, 30), Rect2(770, 560, 90, 30)])
+wall_thickness = 16.0
+obstacles = Array[Rect2]([Rect2(304, 16, 16, 160), Rect2(304, 256, 16, 208), Rect2(304, 544, 16, 160), Rect2(960, 16, 16, 160), Rect2(960, 256, 16, 208), Rect2(960, 544, 16, 160), Rect2(560, 288, 32, 16), Rect2(688, 288, 32, 16), Rect2(560, 304, 16, 128), Rect2(704, 304, 16, 128), Rect2(576, 416, 128, 16), Rect2(128, 336, 64, 64), Rect2(1088, 336, 64, 64), Rect2(416, 128, 96, 32), Rect2(768, 560, 96, 32)])
 
 [node name="DoorLeft" parent="." unique_id=441106113 instance=ExtResource("9_door")]
-position = Vector2(312, 215)
+position = Vector2(312, 216)
 collision_mask = 0
+size = Vector2(16, 80)
 
 [node name="DoorRight" parent="." unique_id=668142714 instance=ExtResource("9_door")]
-position = Vector2(968, 505)
+position = Vector2(968, 504)
 collision_mask = 0
+size = Vector2(16, 80)
 
 [node name="DoorHut" parent="." unique_id=1484162400 instance=ExtResource("9_door")]
-position = Vector2(640, 298)
+position = Vector2(640, 296)
 collision_mask = 0
-size = Vector2(80, 16)
+size = Vector2(96, 16)
 
 [node name="Frost" type="Node2D" parent="." unique_id=1860859971]
 script = ExtResource("10_frost")
