@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## 鬼抓人的畫面（每台自己顯示，不同步）：我是鬼還是人、炸彈倒數、誰抓到誰。
+## 提示（畫面下方的 Hint）只在狀態變了的時候出現（變成鬼、拿到炸彈、出局、寒氣好了），過幾秒淡掉。
 ## 有人被抓到時每台都播音效（CatchSound），只有被抓的人自己的畫面會震。
 
 ## 自己是鬼時的提示（{key} 會換成衝刺鍵）
@@ -12,6 +13,8 @@ extends CanvasLayer
 @export var dodge_text: String = "別被炸彈撞到！按 {key} 衝刺閃開"
 ## 出局時的提示（{key} 會換成動作鍵）
 @export var out_text: String = "你出局了｜按 {key} 放寒氣"
+## 提示出現幾秒後淡掉（0＝一直顯示）
+@export_range(0, 30, 0.5, "suffix:秒") var hint_seconds: float = 3.0
 ## 被抓到時畫面震多大（像素，0＝不震）
 @export_range(0, 40, 1) var shake_strength: float = 12.0
 
@@ -25,6 +28,11 @@ extends CanvasLayer
 @onready var _fuse: Label = %Fuse
 @onready var _catch_sound: SoundOnSignal = %CatchSound
 
+## 上次顯示的提示（數字拿掉：倒數在跑不算變）
+var _last_key: String = ""
+## 提示還要顯示幾秒
+var _hint_left: float = 0.0
+
 
 func _ready() -> void:
 	_hint.text = ""
@@ -32,11 +40,12 @@ func _ready() -> void:
 	Net.instance().event.connect(_on_event)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var mine: Array[Node] = get_tree().get_nodes_in_group("local_player")
 	if mine.is_empty() or not NetRound.is_playing(self):
 		_hint.text = ""
 		_fuse.text = ""
+		_last_key = ""
 		return
 	var lines: PackedStringArray = []
 	var danger: bool = false
@@ -50,7 +59,16 @@ func _process(_delta: float) -> void:
 		lines.append(line)
 	lines.sort()
 	_hint.text = "\n".join(lines)
-	_hint.modulate = Color(1.0, 0.4, 0.35) if danger else Color.WHITE
+	var key: String = _hint.text
+	for digit: String in "0123456789":
+		key = key.replace(digit, "")
+	if key != _last_key:                                          # 狀態變了：重新出現
+		_last_key = key
+		_hint_left = hint_seconds
+	_hint_left = maxf(_hint_left - delta, 0.0)
+	var color: Color = Color(1.0, 0.4, 0.35) if danger else Color.WHITE
+	color.a = 1.0 if hint_seconds <= 0.0 else clampf(_hint_left / 0.5, 0.0, 1.0)   # 最後 0.5 秒淡掉
+	_hint.modulate = color
 	_update_fuse()
 
 
