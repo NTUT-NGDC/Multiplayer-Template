@@ -130,6 +130,7 @@ var _save_button: Button
 var _stop_button: Button
 ## 試玩前問要不要存檔的視窗，和問完怎麼開始
 var _ask: ConfirmationDialog
+var _ask_delete: ConfirmationDialog
 var _test_start: Callable
 var _status: Label
 var _status_text: String = ""
@@ -265,6 +266,11 @@ func _after_test() -> void:
 ## 試玩中按「重來」，場景重新載入之後
 func _resume() -> void:
 	start_test()
+
+
+## 這張地圖能不能刪（不能就回傳原因，例如「開房時用這張」；可以＝空字串）
+func _can_delete_map(_path: String) -> String:
+	return ""
 
 
 ## 地圖叫這個名字時存在哪
@@ -844,6 +850,53 @@ func new_map() -> void:
 	say("新地圖")
 
 
+## 按「刪除地圖」：先問一次
+func request_delete_map() -> void:
+	var path: String = _deletable_path()
+	if path.is_empty():
+		return
+	_ask_delete.dialog_text = "要刪掉「%s」嗎？\n\n會丟到資源回收桶，刪錯了可以從那裡撿回來" % path.get_file().get_basename()
+	_ask_delete.popup_centered()
+
+
+## 刪掉現在這張（存過的檔案），然後打開另一張。回傳刪掉了沒
+func delete_map() -> bool:
+	var path: String = _deletable_path()
+	if path.is_empty():
+		return false
+	var file: String = ProjectSettings.globalize_path(path)
+	var error: Error = DirAccess.remove_absolute(file) if DisplayServer.get_name() == "headless" else OS.move_to_trash(file)   # 自動測試就直接刪
+	if error != OK:
+		say("刪不掉：%s" % error_string(error))
+		return false
+	if ResourceLoader.has_cached(path):
+		ResourceLoader.load(path).resource_path = ""               # 同名的再存一次才不會讀到舊的
+	refresh_files()
+	var others: PackedStringArray = map_files()
+	if others.is_empty():
+		new_map()
+	else:
+		load_map(others[0])
+	say("刪掉了：%s（在資源回收桶）" % path.get_file().get_basename())
+	return true
+
+
+## 現在這張能刪的話回傳它的檔案，不能就 say() 原因、回傳空字串
+func _deletable_path() -> String:
+	if not OS.has_feature("editor"):
+		say("匯出的遊戲不能刪地圖，要在 Godot 編輯器裡按 F6")
+		return ""
+	var path: String = _path_of(saved_name) if not saved_name.is_empty() else ""
+	if path.is_empty() or not FileAccess.file_exists(path):
+		say("這張還沒存過，不用刪（要換別張就讀檔或按「新地圖」）")
+		return ""
+	var reason: String = _can_delete_map(path)
+	if not reason.is_empty():
+		say("不能刪：" + reason)
+		return ""
+	return path
+
+
 ## 一張新地圖，名字不跟存過的一樣（有「新地圖」就叫「新地圖2」），直接按存檔才不會蓋掉舊的
 func _fresh_map() -> Resource:
 	var fresh: Resource = _new_map()
@@ -1029,6 +1082,9 @@ func add_file_controls(row: Control, with_save: bool = false) -> void:
 	_load_list.item_selected.connect(func(index: int) -> void: load_map(_load_list.get_item_metadata(index)))
 	row.add_child(_load_list)
 	add_button(row, "新地圖", new_map)
+	var delete_button: Button = add_button(row, "刪除地圖", request_delete_map)
+	delete_button.tooltip_text = "刪掉現在這張（存過的檔案），丟到資源回收桶"
+	LevelEditorStyle.paint(delete_button, LevelEditorStyle.DANGER)
 	LevelEditorStyle.paint(add_button(row, "清空地形", clear_terrain), LevelEditorStyle.DANGER)
 
 
@@ -1129,6 +1185,12 @@ func _build_ui() -> void:
 		_ask.hide()
 		_test_start.call())
 	_ui.add_child(_ask)
+	_ask_delete = ConfirmationDialog.new()
+	_ask_delete.title = "刪除地圖"
+	_ask_delete.ok_button_text = "刪掉"
+	_ask_delete.cancel_button_text = "取消"
+	_ask_delete.confirmed.connect(func() -> void: delete_map())
+	_ui.add_child(_ask_delete)
 	# 試玩時才出現的「停止試玩」（另一層，編輯的介面藏起來時它還在）
 	var top: CanvasLayer = CanvasLayer.new()
 	top.layer = 25                                                # 在 HUD（20）上面、暫停選單（30）下面
