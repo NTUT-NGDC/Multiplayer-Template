@@ -142,6 +142,12 @@ func _test_editor() -> void:
 	editor.stop_test()
 	await get_tree().process_frame
 	_check(not editor.is_testing(), "編輯器：停止試玩")
+	_check(editor.call("_can_delete_map", NetConfig.current().game_scene) != "", "編輯器：開房時用的那張不能刪")
+	editor.new_map()
+	(editor.get("_name_edit") as LineEdit).text = "_刪除測試"
+	var saved: String = editor.save_map()
+	_check(not saved.is_empty() and editor.delete_map() and not FileAccess.file_exists(saved) and not editor.map_files().has(saved), "編輯器：刪除地圖（%s）" % saved.get_file())
+	_remove(saved)
 	editor.queue_free()
 	await get_tree().process_frame
 

@@ -263,6 +263,13 @@ func _before_test() -> void:
 
 
 ## 開房時（大廳按「開始」）進哪一關
+## 開房時用的那張不給刪（不然大廳按開始會找不到關卡）
+func _can_delete_map(path: String) -> String:
+	if path == NetConfig.current().game_scene:
+		return "開房時用這張；先讀另一張按「開房時用這張」，再回來刪"
+	return ""
+
+
 func use_for_hosting() -> void:
 	var path: String = _path_of(saved_name)
 	if is_dirty() or not ResourceLoader.exists(path):
