@@ -3,6 +3,9 @@
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="1_spawner"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="2_round"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/score/scoreboard.tscn" id="3_score"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/pickup/pickup.tscn" id="4_pickup"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/bounce/bounce_pad.tscn" id="5_bounce"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/portal/portal.tscn" id="6_portal"]
 
 [node name="BlocksTestLevel" type="Node2D"]
 
@@ -15,3 +18,32 @@ duration = 0.0
 
 [node name="ScoreBoard" parent="." instance=ExtResource("3_score")]
 win_score = 5
+
+[node name="Pickup" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(800, 360)
+respawn_seconds = 0.5
+respawn_place = 1
+label = "金幣"
+
+[node name="點1" type="Marker2D" parent="Pickup"]
+position = Vector2(200, 0)
+
+[node name="點2" type="Marker2D" parent="Pickup"]
+position = Vector2(200, 150)
+
+[node name="Pickup2" parent="." instance=ExtResource("4_pickup")]
+position = Vector2(1100, 620)
+points = 0
+respawn_seconds = 0.0
+shape = 2
+
+[node name="BouncePad" parent="." instance=ExtResource("5_bounce")]
+position = Vector2(400, 620)
+
+[node name="PortalA" parent="." instance=ExtResource("6_portal")]
+position = Vector2(100, 620)
+target = NodePath("../PortalB")
+
+[node name="PortalB" parent="." instance=ExtResource("6_portal")]
+position = Vector2(1100, 120)
+target = NodePath("../PortalA")
