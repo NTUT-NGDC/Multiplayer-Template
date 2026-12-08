@@ -5,7 +5,7 @@ extends LevelEditor
 ## 「▶ 試玩」是單機（有測試假人，按 2P 的鍵加第二個人）；「開房時用這張」＝大廳按開始進這一關。
 
 enum Tool { WALL, SELECT, DOOR_V, DOOR_H, SPAWN }
-enum Page { MAP, RULES }
+enum Page { MAP, RULES, UI }
 
 ## 最多幾個出生點（人比出生點多會自動排開）
 const MAX_SPAWNS: int = 16
@@ -16,7 +16,8 @@ var tag: TagMap:
 	get: return map as TagMap
 
 var _door_panel: TagDoorPanel
-var _rule_page: TagRulePage
+var _rule_page: NetSettingsPage
+var _ui_page: NetSettingsPage
 ## 正在拖什麼：{"kind": "door" 或 "spawn", "index", "moved"}（沒在拖＝空的）
 var _dragging: Dictionary = {}
 var _font: Font = ThemeDB.fallback_font
@@ -60,10 +61,12 @@ func check_map() -> String:
 func _map_shown() -> void:
 	_door_panel.map = tag
 	_rule_page.map = tag
+	_ui_page.map = tag
 	if _door_panel.index >= tag.doors.size():
 		_door_panel.index = -1
 	_door_panel.refresh()
 	_rule_page.refresh()
+	_ui_page.refresh()
 	_camera.use_limits = false                                    # 畫面想移到哪都可以（不夾在地圖範圍裡）
 	var key: String = "%s %s" % [tag.map_name, tag.size]
 	if key != _looked:                                            # 換了地圖：縮到看得到整張
@@ -74,6 +77,8 @@ func _map_shown() -> void:
 func _page_shown(index: int) -> void:
 	if index == Page.RULES:
 		_rule_page.refresh()
+	elif index == Page.UI:
+		_ui_page.refresh()
 
 
 # ---- 畫牆 ----
@@ -306,10 +311,24 @@ func _build_pages() -> void:
 	_door_panel.delete_pressed.connect(func() -> void: delete_door(_door_panel.index))
 	add_panel(_door_panel, PANEL_AREA, _map_tools)
 	_door_panel.visible = false
-	_rule_page = TagRulePage.new()
-	_rule_page.name = "RulePage"
-	_rule_page.will_change.connect(remember)
+	_rule_page = _settings_page("RulePage", NetSettingsPage.without(TagMap.SETTINGS, TagMap.UI_SETTINGS))
+	_rule_page.titles = {"TagRules": "規則（鬼抓人、炸彈、速度）", "NetRound": "一局", "Frost": "寒氣（出局的人放的）", "PlayerSpawner": "測試"}
+	_rule_page.labels = {"mode": "規則", "test_dummies": "單機測試假人"}
+	_rule_page.breaks = ["bomb_count", "runner_speed"]
 	add_page("規則", _rule_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；滑鼠停在名字上看說明")
+	_ui_page = _settings_page("UIPage", TagMap.UI_SETTINGS)
+	_ui_page.titles = {"HUD": "提示（畫面下方）", "NetRound": "計時", "Arena": "顏色"}
+	_ui_page.labels = {"show_timer": "顯示剩幾秒"}
+	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；字型、底色這些整個遊戲共用的在 addons/ngdc_net/ui/net_theme.tres")
+
+
+func _settings_page(node_name: String, sections: Dictionary) -> NetSettingsPage:
+	var settings_page: NetSettingsPage = NetSettingsPage.new()
+	settings_page.name = node_name
+	settings_page.template = TagMap.TEMPLATE
+	settings_page.sections = sections
+	settings_page.will_change.connect(remember)
+	return settings_page
 
 
 ## 存的就是關卡，不用「做成關卡」；換成「開房時用這張」

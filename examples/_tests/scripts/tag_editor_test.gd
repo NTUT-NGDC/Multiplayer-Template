@@ -108,12 +108,18 @@ func _test_editor() -> void:
 	_check(editor.place(Vector2i(10, 40)) and map.spawns.size() == 9, "編輯器：多放一個出生點")
 	_check(not editor.place(Vector2i(19, 5)), "編輯器：出生點不能放在牆上")
 	_check(editor.unplace(Vector2i(10, 40)) and map.spawns.size() == 8, "編輯器：右鍵拿掉出生點")
-	var rules: TagRulePage = editor.get("_rule_page")
+	var rules: NetSettingsPage = editor.get("_rule_page")
 	var mode: int = map.settings["TagRules"]["mode"]
-	rules.call("_set_value", "TagRules", "mode", 1 if mode != 1 else 0)
+	rules.set_value("TagRules", "mode", 1 if mode != 1 else 0)
 	_check(map.settings["TagRules"]["mode"] != mode, "編輯器：規則頁改規則")
 	editor.undo()
 	_check(map.settings["TagRules"]["mode"] == mode, "編輯器：規則也能上一步")
+	var ui: NetSettingsPage = editor.get("_ui_page")
+	_check(ui.sections.has("HUD") and not rules.sections.has("HUD") and not rules.sections["NetRound"].has("show_timer"), "編輯器：提示、計時在「介面」頁，不在「規則」頁")
+	ui.set_value("HUD", "hint_seconds", 0.0)
+	_check(map.settings["HUD"]["hint_seconds"] == 0.0, "編輯器：介面頁改提示秒數")
+	editor.undo()
+	_check(map.settings["HUD"]["hint_seconds"] == 3.0, "編輯器：介面頁也能上一步")
 	_check(editor.start_test(), "編輯器：試玩")
 	var spawner: PlayerSpawner = null
 	for i: int in 30:

@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="11_round"]
 [ext_resource type="Script" path="res://examples/coop/features/coop_rules/scripts/coop_rules.gd" id="12_rules"]
 [ext_resource type="Script" path="res://examples/coop/features/coop_camera/scripts/coop_camera.gd" id="13_camera"]
+[ext_resource type="Script" path="res://addons/ngdc_net/ui/scripts/fade_hint.gd" id="14_hint"]
 
 [node name="Coop" type="Node2D" unique_id=473416145]
 
@@ -117,13 +118,24 @@ script = ExtResource("13_camera")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1521807230]
 
 [node name="Hint" type="Label" parent="HUD" unique_id=251525700]
-offset_left = 24.0
-offset_top = 16.0
-offset_right = 540.0
-offset_bottom = 56.0
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -110.0
+offset_right = 400.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 text = "全部的人都到終點才算贏・可以踩別人的頭"
+horizontal_alignment = 1
+vertical_alignment = 2
+script = ExtResource("14_hint")
+message = "全部的人都到終點才算贏・可以踩別人的頭"
 
 [editable path="PlayerSpawner"]

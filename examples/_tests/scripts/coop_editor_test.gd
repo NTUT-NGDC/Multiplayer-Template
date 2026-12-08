@@ -117,12 +117,15 @@ func _test_editor() -> void:
 	_check(not editor.place(Vector2i(20, 38)), "編輯器：出生點最多 4 個")
 	_check(editor.unplace(Vector2i(13, 38)) and map.spawns.size() == 3, "編輯器：右鍵拿掉出生點")
 	_check(not editor.place(Vector2i(20, 42)), "編輯器：出生點不能放在地形裡")
-	var rules: CoopRulePage = editor.get("_rule_page")
-	rules.call("_set_value", "Chain", "enabled", true)
+	var rules: NetSettingsPage = editor.get("_rule_page")
+	rules.set_value("Chain", "enabled", true)
 	_check(map.settings["Chain"]["enabled"] == true, "編輯器：規則頁打開鏈子")
 	editor.undo()
 	_check(map.settings["Chain"]["enabled"] == false, "編輯器：規則也能上一步")
-	rules.call("_set_value", "PlayerSpawner", "test_dummies", 1)    # 範例關卡沒有假人，這裡開一個
+	rules.set_value("PlayerSpawner", "test_dummies", 1)    # 範例關卡沒有假人，這裡開一個
+	var ui: NetSettingsPage = editor.get("_ui_page")
+	_check(ui.sections.has("HUD/Hint") and not rules.sections.has("Ground"), "編輯器：提示、顏色在「介面」頁，不在「規則」頁")
+	ui.set_value("HUD/Hint", "message", "測試提示")
 	_check(editor.start_test(), "編輯器：試玩")
 	var spawner: PlayerSpawner = null
 	for i: int in 30:
@@ -139,6 +142,7 @@ func _test_editor() -> void:
 	_check(players == 2, "編輯器：試玩有自己＋1 個假人（%d 個）" % players)
 	var play_level: Node = editor.get("_play")
 	_check(play_level != null and play_level.get_children().filter(func(n: Node) -> bool: return n is CoopGate).size() == 4, "編輯器：試玩用的是改過的地圖（4 道門）")
+	_check(play_level != null and (play_level.get_node("HUD/Hint") as Label).text == "測試提示", "編輯器：介面頁改的提示字，試玩時看得到")
 	editor.stop_test()
 	await get_tree().process_frame
 	_check(not editor.is_testing(), "編輯器：停止試玩")

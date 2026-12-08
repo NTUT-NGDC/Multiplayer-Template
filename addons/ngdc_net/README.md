@@ -93,6 +93,8 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 
 排行榜是真的場景：打開 `score/scoreboard.tscn` 就能拖位置、改字的大小和顏色（「一行」是範本，每個玩家複製一份，裡面的「顏色」「名字」「分數」不要改名字）。
 字型、面板底色、字的外框統一在 `ui/net_theme.tres`：改一次，用這個主題的介面一起變。
+提示字：HUD 底下的 Label 掛 `ui/scripts/fade_hint.gd`（FadeHint），一局開始時出現、幾秒後淡掉。
+自己做關卡編輯器的話，「規則」「介面」這種改檢查器數值的頁用 `editor/net_settings_page.gd`（NetSettingsPage），用法寫在檔案最上面。
 
 ## 寫程式的話
 

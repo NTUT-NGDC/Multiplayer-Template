@@ -30,13 +30,20 @@ const FIELDS: Dictionary[String, Array] = {
 }
 ## 占幾格（門用「直／橫」「長度」，不在這裡）
 const FOOTPRINTS: Dictionary[String, Vector2i] = {"plate": Vector2i(4, 1), "checkpoint": Vector2i(2, 6), "enemy": Vector2i(2, 2), "goal": Vector2i(8, 6)}
-## 規則頁改的：節點 → 欄位（照這個順序）
+## 「規則」「介面」頁改的：節點 → 欄位（照這個順序）
 const SETTINGS: Dictionary[String, Array] = {
 	"Chain": ["enabled", "length"],
 	"Respawner": ["place", "delay"],
-	"NetRound": ["countdown", "duration"],
+	"NetRound": ["countdown", "duration", "show_timer"],
 	"CoopRules": ["win_message"],
 	"PlayerSpawner": ["test_dummies"],
+	"HUD/Hint": ["message", "hint_seconds"],
+	"Ground": ["sky_color", "ground_color"],
+}
+## 上面那些裡面，放在「介面」頁的（其他的在「規則」頁）
+const UI_SETTINGS: Dictionary[String, Array] = {
+	"HUD/Hint": ["message", "hint_seconds"],
+	"NetRound": ["show_timer"],
 	"Ground": ["sky_color", "ground_color"],
 }
 

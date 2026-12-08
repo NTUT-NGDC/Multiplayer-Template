@@ -5,7 +5,7 @@ extends LevelEditor
 ## 「▶ 試玩」是單機（有 1 個測試假人，按 2P 的鍵加第二個人）；「開房時用這張」＝大廳按開始進這一關（2～4 人）。
 
 enum Tool { GROUND, SELECT, SPAWN, GOAL, CHECKPOINT, PLATE, GATE_V, GATE_H, ENEMY }
-enum Page { MAP, RULES }
+enum Page { MAP, RULES, UI }
 
 ## 工具 → 放的機關
 const TOOL_KINDS: Dictionary[int, String] = {Tool.GOAL: "goal", Tool.CHECKPOINT: "checkpoint", Tool.PLATE: "plate", Tool.GATE_V: "gate", Tool.GATE_H: "gate", Tool.ENEMY: "enemy"}
@@ -18,7 +18,8 @@ var coop: CoopMap:
 	get: return map as CoopMap
 
 var _thing_panel: CoopThingPanel
-var _rule_page: CoopRulePage
+var _rule_page: NetSettingsPage
+var _ui_page: NetSettingsPage
 ## 正在拖什麼：{"kind": "thing" 或 "spawn", "index", "moved"}（沒在拖＝空的）
 var _dragging: Dictionary = {}
 ## 新的壓力板用哪一組（最後選到、放的門那一組）
@@ -72,10 +73,12 @@ func check_map() -> String:
 func _map_shown() -> void:
 	_thing_panel.map = coop
 	_rule_page.map = coop
+	_ui_page.map = coop
 	if _thing_panel.index >= coop.things.size():
 		_thing_panel.index = -1
 	_thing_panel.refresh()
 	_rule_page.refresh()
+	_ui_page.refresh()
 	_camera.use_limits = false                                    # 畫面想移到哪都可以（不夾在地圖範圍裡）
 	var key: String = "%s %s" % [coop.map_name, coop.size]
 	if key != _looked:                                            # 換了地圖：縮到看得到整張
@@ -86,6 +89,8 @@ func _map_shown() -> void:
 func _page_shown(index: int) -> void:
 	if index == Page.RULES:
 		_rule_page.refresh()
+	elif index == Page.UI:
+		_ui_page.refresh()
 
 
 # ---- 畫地形 ----
@@ -393,10 +398,23 @@ func _build_pages() -> void:
 	_thing_panel.delete_pressed.connect(func() -> void: delete_thing(_thing_panel.index))
 	add_panel(_thing_panel, PANEL_AREA, _map_tools)
 	_thing_panel.visible = false
-	_rule_page = CoopRulePage.new()
-	_rule_page.name = "RulePage"
-	_rule_page.will_change.connect(remember)
+	_rule_page = _settings_page("RulePage", NetSettingsPage.without(CoopMap.SETTINGS, CoopMap.UI_SETTINGS))
+	_rule_page.titles = {"Chain": "鏈子（玩家兩兩綁在一起）", "Respawner": "掉下去、被怪碰到", "NetRound": "一局", "CoopRules": "過關", "PlayerSpawner": "測試"}
+	_rule_page.labels = {"enabled": "綁在一起", "test_dummies": "單機測試假人"}
 	add_page("規則", _rule_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；滑鼠停在名字上看說明")
+	_ui_page = _settings_page("UIPage", CoopMap.UI_SETTINGS)
+	_ui_page.titles = {"HUD/Hint": "提示（一開始出現）", "NetRound": "計時", "Ground": "顏色"}
+	_ui_page.labels = {"show_timer": "顯示剩幾秒"}
+	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；字型、底色這些整個遊戲共用的在 addons/ngdc_net/ui/net_theme.tres")
+
+
+func _settings_page(node_name: String, sections: Dictionary) -> NetSettingsPage:
+	var settings_page: NetSettingsPage = NetSettingsPage.new()
+	settings_page.name = node_name
+	settings_page.template = CoopMap.TEMPLATE
+	settings_page.sections = sections
+	settings_page.will_change.connect(remember)
+	return settings_page
 
 
 ## 存的就是關卡，不用「做成關卡」；換成「開房時用這張」

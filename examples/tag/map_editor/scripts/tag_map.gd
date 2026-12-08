@@ -9,14 +9,21 @@ const TEMPLATE: String = "res://examples/tag/levels/tag.tscn"
 const DOOR: String = "res://examples/tag/features/door/door.tscn"
 ## 一格幾像素
 const CELL: int = 16
-## 規則頁改的：節點 → 欄位（照這個順序；中文名字讀那個腳本 @export 上面的 ## 註解）
+## 「規則」「介面」頁改的：節點 → 欄位（照這個順序；中文名字讀那個腳本 @export 上面的 ## 註解）
 const SETTINGS: Dictionary[String, Array] = {
 	"TagRules": ["mode", "it_count", "tag_cooldown", "tag_needs_dash",
 		"bomb_count", "bomb_fuse", "pass_needs_dash", "pass_cooldown", "bomb_dash_cooldown", "bomb_break",
 		"runner_speed", "it_speed", "bomb_speed", "ghost_speed"],
-	"NetRound": ["countdown", "duration"],
+	"NetRound": ["countdown", "duration", "show_timer"],
 	"Frost": ["radius", "lasts", "slow_factor", "cooldown"],
 	"PlayerSpawner": ["test_dummies"],
+	"HUD": ["hint_seconds"],
+	"Arena": ["floor_color", "wall_color"],
+}
+## 上面那些裡面，放在「介面」頁的（其他的在「規則」頁）
+const UI_SETTINGS: Dictionary[String, Array] = {
+	"HUD": ["hint_seconds"],
+	"NetRound": ["show_timer"],
 	"Arena": ["floor_color", "wall_color"],
 }
 ## 門自己的欄位（大小用「直／橫」「長度」改，不在這裡）
