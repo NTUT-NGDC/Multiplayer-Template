@@ -24,6 +24,8 @@ enum Phase { COUNTDOWN, PLAYING, ENDED }
 @export var time_up_message: String = "時間到！"
 ## 畫面上方顯示剩幾秒
 @export var show_timer: bool = true
+## 倒數、剩幾秒、結果的畫面（想換樣子就複製 round_ui.tscn 改好再拉進來）
+@export var ui_scene: PackedScene = preload("res://addons/ngdc_net/round/round_ui.tscn")
 
 ## 現在在哪個階段（主機設定，每台同步）
 var phase: int = Phase.COUNTDOWN:
@@ -56,10 +58,22 @@ func _ready() -> void:
 	if countdown <= 0.0:
 		phase = Phase.PLAYING
 		time_left = duration
-	_ui = NetRoundUI.new()
+	_ui = _find_ui()
+	if _ui == null and ui_scene != null:
+		_ui = ui_scene.instantiate() as NetRoundUI
+		add_child(_ui)
+	if _ui == null:
+		push_warning("[NetRound] 「介面場景」不是 NetRoundUI，畫面上不會有倒數和結果")
+		return
 	_ui.net_round = self
-	add_child(_ui)
 	round_ended.connect(_ui.show_result)
+
+
+func _find_ui() -> NetRoundUI:
+	for child: Node in get_children():
+		if child is NetRoundUI:
+			return child as NetRoundUI
+	return null
 
 
 ## 現在可以玩嗎（關卡裡沒有 NetRound 就一直可以玩）。from 是場景裡任何一個節點

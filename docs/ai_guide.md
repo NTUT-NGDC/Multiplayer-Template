@@ -79,6 +79,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 - **手感和特效在本機**：音效、震動、粒子接在 signal 或事件上，每台自己播；只給自己看的用 `player.is_me()` 判斷
 - **同一台電腦可能有兩個人（2P）**：2P 的編號是負的。找自己的角色用 `player.is_me()`、`Net.is_local(id)`，**不要寫 `id == Net.my_id()`**；鏡頭跟隨群組填 `local_view`
 - 移動玩家用 `player.teleport(位置)`，不要直接改 RigidBody2D 的 `position`
+- **改介面的樣子**（大廳、倒數和結果、排行榜、數值條）：改那個 `.tscn` 或主題 `addons/ngdc_net/ui/net_theme.tres`，不要改程式；名字前面有 `%` 的節點不要改名、不要刪（對照表在 addons README「改介面的樣子」）
 - 開工前請使用者填（或幫他填）`docs/game_overview.md` 的**規則表**和**訊息設計表**，照表寫
 - 驗證：一個人 F6 測一次（沒連線時自己就是主機；按 Enter 加入 2P，兩個人一起測），再請使用者用「除錯 → 自訂執行實例」開 2～3 個視窗測連線
 

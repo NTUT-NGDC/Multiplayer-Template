@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/round/scripts/net_round_ui.gd" id="1_ui"]
+[ext_resource type="Theme" path="res://addons/ngdc_net/ui/net_theme.tres" id="2_theme"]
+
+[node name="NetRoundUI" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_ui")
+
+[node name="倒數" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -60.0
+offset_right = 300.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 66
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="剩幾秒" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = 12.0
+offset_right = 120.0
+offset_bottom = 60.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 33
+text = "90"
+horizontal_alignment = 1
+
+[node name="結果" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(520, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -40.0
+offset_right = 260.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="清單" type="VBoxContainer" parent="結果"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="結果字" type="Label" parent="結果/清單"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 33
+text = "時間到！"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="主機按鈕" type="HBoxContainer" parent="結果/清單"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="再玩一次" type="Button" parent="結果/清單/主機按鈕"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "再玩一次"
+
+[node name="回大廳" type="Button" parent="結果/清單/主機按鈕"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "回大廳"
+
+[node name="等主機" type="Label" parent="結果/清單"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "等主機選「再玩一次」或「回大廳」"
+horizontal_alignment = 1

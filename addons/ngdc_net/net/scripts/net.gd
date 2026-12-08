@@ -33,6 +33,8 @@ signal game_started(scene_path: String)
 signal visibility_changed()
 
 const LOBBY_SCENE: String = "res://addons/ngdc_net/lobby/lobby.tscn"
+## 跳一行字、「離開房間？」、F9 連線資訊的畫面（打開就能改樣子）
+const OVERLAY_SCENE: String = "res://addons/ngdc_net/net/net_overlay.tscn"
 const SETTINGS_FILE: String = "user://net.cfg"
 ## 單機測試假人的編號從這裡開始（只有沒連線時才有假人，不會跟真的玩家撞號）
 const DUMMY_ID: int = 1000
@@ -293,7 +295,7 @@ func _ready() -> void:
 
 func _overlay() -> NetOverlay:
 	if _ui == null:
-		_ui = NetOverlay.new()
+		_ui = (load(OVERLAY_SCENE) as PackedScene).instantiate() as NetOverlay
 		add_child(_ui)
 	return _ui
 
