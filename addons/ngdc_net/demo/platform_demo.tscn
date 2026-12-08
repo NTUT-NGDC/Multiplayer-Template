@@ -4,12 +4,14 @@
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_spawner"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/platform_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/score/scoreboard.tscn" id="5_score"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/zone/zone.tscn" id="6_zone"]
 
 [node name="PlatformDemo" type="Node2D"]
 
 [node name="Ground" type="StaticBody2D" parent="."]
 script = ExtResource("1_arena")
-obstacles = Array[Rect2]([Rect2(200, 540, 220, 24), Rect2(520, 440, 220, 24), Rect2(860, 340, 220, 24), Rect2(560, 220, 160, 24)])
+obstacles = Array[Rect2]([Rect2(180, 606, 220, 24), Rect2(480, 516, 220, 24), Rect2(780, 426, 220, 24), Rect2(500, 336, 200, 24)])
 
 [node name="PlayerSpawner" parent="." instance=ExtResource("2_spawner")]
 position = Vector2(640, 650)
@@ -27,5 +29,15 @@ position = Vector2(640, 360)
 offset_left = 40.0
 offset_top = 36.0
 offset_right = 900.0
-offset_bottom = 70.0
-text = "平台移動示範：A／D 左右、W／空白跳。手感在 platform_player.tscn 的 Mover 調"
+offset_bottom = 96.0
+text = "平台移動示範：A／D 左右、W／空白跳。手感在 platform_player.tscn 的 Mover 調
+跳上最高的平台、碰到綠色區域加 1 分（計分板：右上角）"
+
+[node name="ScoreBoard" parent="." instance=ExtResource("5_score")]
+
+[node name="得分區" parent="." instance=ExtResource("6_zone")]
+position = Vector2(600, 306)
+size = Vector2(120, 56)
+label = "+1 分"
+
+[connection signal="entered" from="得分區" to="ScoreBoard" method="add"]

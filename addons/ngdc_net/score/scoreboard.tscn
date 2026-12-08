@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/score/scripts/scoreboard.gd" id="1_score"]
+[ext_resource type="Theme" path="res://addons/ngdc_net/ui/net_theme.tres" id="2_theme"]
+
+[node name="ScoreBoard" type="Node"]
+script = ExtResource("1_score")
+
+[node name="畫面" type="CanvasLayer" parent="."]
+layer = 15
+
+[node name="排行" type="PanelContainer" parent="畫面"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -252.0
+offset_top = 76.0
+offset_right = -12.0
+offset_bottom = 116.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="清單" type="VBoxContainer" parent="畫面/排行"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="標題" type="Label" parent="畫面/排行/清單"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "分數"
+horizontal_alignment = 1
+
+[node name="一行" type="HBoxContainer" parent="畫面/排行/清單"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="顏色" type="ColorRect" parent="畫面/排行/清單/一行"]
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="名字" type="Label" parent="畫面/排行/清單/一行"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "玩家名字"
+text_overrun_behavior = 3
+
+[node name="分數" type="Label" parent="畫面/排行/清單/一行"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2

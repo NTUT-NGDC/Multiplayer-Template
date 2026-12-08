@@ -70,6 +70,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | 重生 | `respawn/respawner.tscn` | 掉下去或被打到（`kill(玩家)`）過幾秒復活：從重生旗，或從站在地上的隊友頭上掉下來（像 Pico Park）；等復活時看不見、碰不到 | 在哪裡復活、過幾秒、掉到多低算掉下去；signal `died`、`respawned` |
 | 重生旗 | `respawn/checkpoint.tscn` | 有人碰到就插起來，之後從最後插的那支復活 | signal `activated(by)` |
 | 巡邏怪（平台） | `patrol/patrol_enemy.tscn` | 左右走，撞牆或走到邊緣就回頭；玩家穿得過它 | 速度、往哪走；signal `touched_player(玩家)` 連到 Respawner 的 `kill` |
+| 計分 | `score/scoreboard.tscn` | 每個人的分數，右上角排行；幾分就贏、時間到宣布最高分 | `add(玩家)` 加 1 分、`subtract(玩家)` 扣 1 分、`add(玩家, 5)`；signal `score_changed` |
 | 一局的規則 | `round/net_round.tscn` | 倒數、計時、結果畫面、再玩一次 | `end_round("訊息")`；signal `round_started`、`time_up` |
 | 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」 | 子節點的屬性打 `子節點:屬性` |
 | 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
@@ -86,6 +87,12 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 - 氧氣用完就輸：Stat（掛在關卡裡＝大家共用）「每秒自動加」填 -2，`depleted` 連到 NetRound 的 `end_round`（訊息在「額外的呼叫參數」填「氧氣用完了」）
 - 全員到終點就贏：Zone「需要幾個人」填 0（全部玩家），`reached` 連到 NetRound 的 `end_round`
 - 碰到怪就死、過 2 秒復活：巡邏怪的 `touched_player` 連到 Respawner 的 `kill`
+- 碰到得分區加 1 分：Zone 的 `entered` 連到 ScoreBoard 的 `add`；被怪碰到扣 1 分：巡邏怪的 `touched_player` 連到 ScoreBoard 的 `subtract`
+
+### 改介面的樣子
+
+排行榜是真的場景：打開 `score/scoreboard.tscn` 就能拖位置、改字的大小和顏色（「一行」是範本，每個玩家複製一份，裡面的「顏色」「名字」「分數」不要改名字）。
+字型、面板底色、字的外框統一在 `ui/net_theme.tres`：改一次，用這個主題的介面一起變。
 
 ## 寫程式的話
 

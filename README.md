@@ -28,7 +28,7 @@
 
 ## 連線積木
 
-說明在 **[addons/ngdc_net/README.md](addons/ngdc_net/README.md)**：大廳、玩家、數值（Stat）、互動、區域、重生、巡邏怪、一局的規則、同步、只在主機跑、生成。
+說明在 **[addons/ngdc_net/README.md](addons/ngdc_net/README.md)**：大廳、玩家、數值（Stat）、互動、區域、重生、巡邏怪、計分、一局的規則、同步、只在主機跑、生成。
 
 重點：**規則和結果在主機，手感和特效在每台自己**。角色讀 `PlayerInput`，不要直接讀 `Input`。
 
