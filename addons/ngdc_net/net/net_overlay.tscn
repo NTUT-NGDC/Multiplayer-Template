@@ -43,6 +43,23 @@ text = "F9 連線資訊　我是 1（主機）
 房間 2 人　埠 7777"
 vertical_alignment = 2
 
+[node name="Ping幀數" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 32.0
+offset_right = -132.0
+offset_bottom = 56.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "Ping 18 ms ・ 60 FPS"
+horizontal_alignment = 2
+
 [node name="離開房間" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false

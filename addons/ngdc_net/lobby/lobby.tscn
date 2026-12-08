@@ -22,204 +22,343 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.13, 0.14, 0.17, 1)
 
-[node name="還沒進房間" type="VBoxContainer" parent="."]
+[node name="還沒進房間" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 140.0
-offset_top = 56.0
-offset_right = 1140.0
-offset_bottom = 660.0
-theme_override_constants/separation = 14
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="標題" type="Label" parent="還沒進房間"]
+[node name="頂列" type="HBoxContainer" parent="還沒進房間"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 36.0
+offset_right = 1220.0
+offset_bottom = 100.0
+theme_override_constants/separation = 12
+
+[node name="標題" type="Label" parent="還沒進房間/頂列"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 44
 text = "連線大廳"
 
-[node name="名字列" type="HBoxContainer" parent="還沒進房間"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="說明" type="Label" parent="還沒進房間/名字列"]
+[node name="說明" type="Label" parent="還沒進房間/頂列"]
 layout_mode = 2
 text = "你的名字"
 
-[node name="名字" type="LineEdit" parent="還沒進房間/名字列"]
+[node name="名字" type="LineEdit" parent="還沒進房間/頂列"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
+size_flags_vertical = 4
 max_length = 12
 
-[node name="開房列" type="HBoxContainer" parent="還沒進房間"]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="開房區" type="PanelContainer" parent="還沒進房間"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 124.0
+offset_right = 470.0
+offset_bottom = 580.0
 
-[node name="開房" type="Button" parent="還沒進房間/開房列"]
+[node name="內容" type="VBoxContainer" parent="還沒進房間/開房區"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="區標題" type="Label" parent="還沒進房間/開房區/內容"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "自己開一間"
+
+[node name="區說明" type="Label" parent="還沒進房間/開房區/內容"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "我當主機，別人來找我"
+autowrap_mode = 3
+
+[node name="開房" type="Button" parent="還沒進房間/開房區/內容"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 26
+text = "開房"
+
+[node name="進階" type="CheckButton" parent="還沒進房間/開房區/內容"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "開房（我當主機）"
-
-[node name="進階" type="CheckButton" parent="還沒進房間/開房列"]
-unique_name_in_owner = true
-layout_mode = 2
+size_flags_horizontal = 0
 text = "進階"
 
-[node name="進階設定" type="HBoxContainer" parent="還沒進房間"]
+[node name="進階設定" type="VBoxContainer" parent="還沒進房間/開房區/內容"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="人數列" type="HBoxContainer" parent="還沒進房間/開房區/內容/進階設定"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="說明" type="Label" parent="還沒進房間/進階設定"]
+[node name="說明" type="Label" parent="還沒進房間/開房區/內容/進階設定/人數列"]
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 text = "最多幾人"
 
-[node name="最多幾人" type="SpinBox" parent="還沒進房間/進階設定"]
+[node name="最多幾人" type="SpinBox" parent="還沒進房間/開房區/內容/進階設定/人數列"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="說明2" type="Label" parent="還沒進房間/進階設定"]
+[node name="埠列" type="HBoxContainer" parent="還沒進房間/開房區/內容/進階設定"]
 layout_mode = 2
-text = "　埠"
+theme_override_constants/separation = 12
 
-[node name="埠" type="SpinBox" parent="還沒進房間/進階設定"]
+[node name="說明" type="Label" parent="還沒進房間/開房區/內容/進階設定/埠列"]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "埠"
+
+[node name="埠" type="SpinBox" parent="還沒進房間/開房區/內容/進階設定/埠列"]
 unique_name_in_owner = true
 layout_mode = 2
 min_value = 1024.0
 max_value = 65535.0
 value = 7777.0
 
-[node name="埠說明" type="Label" parent="還沒進房間/進階設定"]
+[node name="埠說明" type="Label" parent="還沒進房間/開房區/內容/進階設定"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "（同一台開第二個主機、或 7777 被占走時才改）"
+autowrap_mode = 3
 
-[node name="找房間說明" type="Label" parent="還沒進房間"]
-layout_mode = 2
-text = "找到的房間（同一個網路裡、同一款遊戲）"
+[node name="加入區" type="PanelContainer" parent="還沒進房間"]
+layout_mode = 0
+offset_left = 500.0
+offset_top = 124.0
+offset_right = 1220.0
+offset_bottom = 580.0
 
-[node name="房間清單" type="VBoxContainer" parent="還沒進房間"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="一個房間" type="Button" parent="還沒進房間/房間清單"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 0
-text = "小明 的房間　1/8 人　192.168.0.18:7777"
-alignment = 0
-
-[node name="找不到" type="Label" parent="還沒進房間"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "還沒找到房間……主機要先按「開房」；一直找不到就用下面手動輸入"
-
-[node name="加入列" type="HBoxContainer" parent="還沒進房間"]
+[node name="內容" type="VBoxContainer" parent="還沒進房間/加入區"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="說明" type="Label" parent="還沒進房間/加入列"]
+[node name="區標題" type="Label" parent="還沒進房間/加入區/內容"]
 layout_mode = 2
-text = "手動加入"
+theme_override_font_sizes/font_size = 28
+text = "加入別人的房間"
 
-[node name="IP" type="LineEdit" parent="還沒進房間/加入列"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 0)
+[node name="找房間說明" type="Label" parent="還沒進房間/加入區/內容"]
 layout_mode = 2
-placeholder_text = "主機的 IP，例如 192.168.0.18 或 26.63.1.124:7777"
+theme_override_font_sizes/font_size = 16
+text = "找到的房間（同一個網路裡、同一款遊戲），按一下就加入"
 
-[node name="加入" type="Button" parent="還沒進房間/加入列"]
-unique_name_in_owner = true
+[node name="捲動" type="ScrollContainer" parent="還沒進房間/加入區/內容"]
 layout_mode = 2
-text = "加入"
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="狀態" type="Label" parent="還沒進房間"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.75, 0.4, 1)
-
-[node name="回標題" type="Button" parent="還沒進房間"]
+[node name="房間清單" type="VBoxContainer" parent="還沒進房間/加入區/內容/捲動"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 0
-text = "回標題"
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
-[node name="房間裡" type="VBoxContainer" parent="."]
+[node name="一個房間" type="Button" parent="還沒進房間/加入區/內容/捲動/房間清單"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"JoinButton"
+text = "小明 的房間　1/8 人　192.168.0.18:7777"
+alignment = 0
+
+[node name="找不到" type="Label" parent="還沒進房間/加入區/內容/捲動/房間清單"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+theme_override_font_sizes/font_size = 16
+text = "還沒找到房間……主機要先按「開房」；一直找不到就用下面手動輸入"
+autowrap_mode = 3
+
+[node name="分隔" type="HSeparator" parent="還沒進房間/加入區/內容"]
+layout_mode = 2
+
+[node name="加入列" type="HBoxContainer" parent="還沒進房間/加入區/內容"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="說明" type="Label" parent="還沒進房間/加入區/內容/加入列"]
+layout_mode = 2
+text = "手動輸入"
+
+[node name="IP" type="LineEdit" parent="還沒進房間/加入區/內容/加入列"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "主機的 IP，例如 192.168.0.18 或 26.63.1.124:7777"
+
+[node name="加入" type="Button" parent="還沒進房間/加入區/內容/加入列"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"JoinButton"
+text = "加入"
+
+[node name="底列" type="HBoxContainer" parent="還沒進房間"]
 layout_mode = 0
-offset_left = 140.0
-offset_top = 56.0
-offset_right = 1140.0
-offset_bottom = 660.0
-theme_override_constants/separation = 14
+offset_left = 60.0
+offset_top = 610.0
+offset_right = 1220.0
+offset_bottom = 664.0
+theme_override_constants/separation = 20
+
+[node name="回標題" type="Button" parent="還沒進房間/底列"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "回標題"
+
+[node name="狀態" type="Label" parent="還沒進房間/底列"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.75, 0.4, 1)
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="房間裡" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="房間名" type="Label" parent="房間裡"]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 60.0
+offset_top = 36.0
+offset_right = 1220.0
+offset_bottom = 100.0
 theme_override_font_sizes/font_size = 44
 text = "小明 的房間（1/8 人）"
 
-[node name="IP說明" type="Label" parent="房間裡"]
+[node name="玩家區" type="PanelContainer" parent="房間裡"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 124.0
+offset_right = 560.0
+offset_bottom = 580.0
+
+[node name="內容" type="VBoxContainer" parent="房間裡/玩家區"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="區標題" type="Label" parent="房間裡/玩家區/內容"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "玩家"
+
+[node name="捲動" type="ScrollContainer" parent="房間裡/玩家區/內容"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="玩家清單" type="VBoxContainer" parent="房間裡/玩家區/內容/捲動"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "找不到房間的人可以手動輸入：192.168.0.18（區域網路）"
-autowrap_mode = 3
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
-[node name="玩家清單" type="VBoxContainer" parent="房間裡"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="一個玩家" type="Label" parent="房間裡/玩家清單"]
+[node name="一個玩家" type="Label" parent="房間裡/玩家區/內容/捲動/玩家清單"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "■ 小明（主機）（你）"
 
-[node name="第二個人" type="Button" parent="房間裡"]
+[node name="這一局" type="PanelContainer" parent="房間裡"]
+layout_mode = 0
+offset_left = 590.0
+offset_top = 124.0
+offset_right = 1220.0
+offset_bottom = 580.0
+
+[node name="內容" type="VBoxContainer" parent="房間裡/這一局"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="區標題" type="Label" parent="房間裡/這一局/內容"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "這一局"
+
+[node name="地圖列" type="HBoxContainer" parent="房間裡/這一局/內容"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="說明" type="Label" parent="房間裡/這一局/內容/地圖列"]
+layout_mode = 2
+text = "地圖"
+
+[node name="選地圖" type="OptionButton" parent="房間裡/這一局/內容/地圖列"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+
+[node name="地圖名" type="Label" parent="房間裡/這一局/內容/地圖列"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "（還沒設定）"
+
+[node name="第二個人" type="Button" parent="房間裡/這一局/內容"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 text = "＋同一台電腦第二個人（2P 用方向鍵、Enter、右 Ctrl）"
 
-[node name="地圖列" type="HBoxContainer" parent="房間裡"]
+[node name="空白" type="Control" parent="房間裡/這一局/內容"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_vertical = 3
 
-[node name="說明" type="Label" parent="房間裡/地圖列"]
-layout_mode = 2
-text = "地圖"
-
-[node name="選地圖" type="OptionButton" parent="房間裡/地圖列"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 0)
-layout_mode = 2
-
-[node name="地圖名" type="Label" parent="房間裡/地圖列"]
+[node name="IP說明" type="Label" parent="房間裡/這一局/內容"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "（還沒設定）"
+theme_override_font_sizes/font_size = 16
+text = "找不到房間的人可以手動輸入：192.168.0.18（區域網路）"
+autowrap_mode = 3
 
-[node name="開始列" type="HBoxContainer" parent="房間裡"]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="底列" type="HBoxContainer" parent="房間裡"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 604.0
+offset_right = 1220.0
+offset_bottom = 672.0
+theme_override_constants/separation = 20
 
-[node name="開始" type="Button" parent="房間裡/開始列"]
+[node name="離開房間" type="Button" parent="房間裡/底列"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
-text = "開始"
-
-[node name="等待" type="Label" parent="房間裡/開始列"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="離開房間" type="Button" parent="房間裡"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"DangerButton"
 text = "離開房間"
+
+[node name="等待" type="Label" parent="房間裡/底列"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="開始" type="Button" parent="房間裡/底列"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 64)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 26
+text = "開始"

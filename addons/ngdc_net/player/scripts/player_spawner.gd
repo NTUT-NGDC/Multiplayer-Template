@@ -21,6 +21,7 @@ var _view: Node2D
 
 
 func _ready() -> void:
+	get_tree().physics_interpolation = true                       # 物理一秒算 60 次，螢幕更新比較快（144Hz）時在中間補動畫，角色才不會一頓一頓
 	_spawner = MultiplayerSpawner.new()
 	_spawner.name = "Spawner"
 	add_child(_spawner)
@@ -43,6 +44,10 @@ func _ready() -> void:
 	else:
 		Net.instance().player_joined.connect(func(_id: int) -> void: _spawn_all())   # 單機加 2P
 		_spawn_all.call_deferred()
+
+
+func _exit_tree() -> void:
+	get_tree().physics_interpolation = false                      # 回大廳、關卡編輯器（鏡頭在 _process 動）不用
 
 
 func _physics_process(_delta: float) -> void:

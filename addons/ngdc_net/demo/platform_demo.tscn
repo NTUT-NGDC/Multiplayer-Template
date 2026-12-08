@@ -23,6 +23,7 @@ duration = 0.0
 show_timer = false
 
 [node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
 position = Vector2(640, 360)
 
 [node name="Hint" type="Label" parent="."]

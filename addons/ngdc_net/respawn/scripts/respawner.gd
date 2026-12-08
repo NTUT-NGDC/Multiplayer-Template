@@ -1,6 +1,7 @@
 class_name Respawner
 extends Node
 ## 重生：玩家掉下去或被打到（呼叫 kill(玩家)），過幾秒復活。主機判斷，每台同步。
+## 掉下去是操作那隻角色的電腦先發現（位置是它算的），告訴主機。
 ## 一個關卡放一個。等復活的時候玩家看不見、碰不到東西。
 ##
 ## 復活在哪裡（「在哪裡復活」）：
@@ -41,8 +42,8 @@ var _timers: Dictionary = {}
 var _starts: Dictionary = {}
 ## 主機：編號 → 死掉的地方
 var _died_at: Dictionary = {}
-## 主機：編號 → 原本的碰撞層 [layer, mask]
-var _layers: Dictionary = {}
+## 客戶端：編號 → 上次跟主機說掉下去的時間（不要每幀都說）
+var _reported: Dictionary = {}
 
 
 func _init() -> void:
@@ -60,10 +61,7 @@ func kill(player: Node) -> void:
 	if not Net.is_host() or body == null or is_waiting(body) or not NetRound.is_playing(self):
 		return
 	_died_at[body.peer_id] = body.global_position
-	_layers[body.peer_id] = [body.collision_layer, body.collision_mask]
-	body.set_deferred(&"collision_layer", 0)                     # 用 deferred：可能是在碰撞的訊號裡呼叫的
-	body.set_deferred(&"collision_mask", 0)
-	body.set_deferred(&"freeze", true)
+	body.hold()                                                   # 停住、碰不到東西（也會通知操作它的那台）
 	_timers[body.peer_id] = delay
 	var list: PackedInt32Array = waiting.duplicate()
 	list.append(body.peer_id)
@@ -77,14 +75,14 @@ func is_waiting(player: NetPlayer) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if not Net.is_host():
-		return
 	for node: Node in get_tree().get_nodes_in_group("players"):
 		var player: NetPlayer = node as NetPlayer
 		if not _starts.has(player.peer_id) and player.is_inside_tree():
 			_starts[player.peer_id] = player.global_position
-		if check_fall and not is_waiting(player) and player.global_position.y > fall_y:
-			kill(player)
+		if check_fall and player.is_simulated() and not is_waiting(player) and not player.is_held() and player.global_position.y > fall_y:
+			_fell(player)
+	if not Net.is_host():
+		return
 	for id: int in _timers.keys():
 		_timers[id] = float(_timers[id]) - delta
 		if float(_timers[id]) <= 0.0:
@@ -99,15 +97,33 @@ func _revive(id: int) -> void:
 	var player: NetPlayer = _player(id)
 	if player == null:
 		return
-	var layers: Array = _layers.get(id, [4, 5])
-	player.collision_layer = layers[0]
-	player.collision_mask = layers[1]
-	player.freeze = false
 	var at: Variant = _above_teammate(player) if place == Place.TEAMMATE else null
 	if at == null:
 		at = _at_checkpoint(player)
-	player.teleport(at)
+	player.release(at)                                            # 恢復、出現在那裡（也會通知操作它的那台）
 	Net.emit_everywhere(self, &"respawned", [player])
+
+
+## 這台算的角色掉下去了：主機直接判，客戶端跟主機說
+func _fell(player: NetPlayer) -> void:
+	if Net.is_host():
+		kill(player)
+		return
+	var now: int = Time.get_ticks_msec()
+	if now - int(_reported.get(player.peer_id, -10000)) < 500:
+		return
+	_reported[player.peer_id] = now
+	_report_fall.rpc_id(1, player.peer_id)
+
+
+## 客戶端 → 主機：我的角色掉下去了（只能說自己這台的角色）
+@rpc("any_peer", "reliable")
+func _report_fall(id: int) -> void:
+	if not multiplayer.is_server() or absi(id) != multiplayer.get_remote_sender_id():
+		return
+	var player: NetPlayer = _player(id)
+	if player != null:
+		kill(player)
 
 
 ## 隊友頭上的空位（沒有就回傳 null）
@@ -167,7 +183,7 @@ func _is_free(player: NetPlayer, at: Vector2) -> bool:
 	var query: PhysicsShapeQueryParameters2D = PhysicsShapeQueryParameters2D.new()
 	query.shape = shape.shape
 	query.transform = Transform2D(0.0, at + shape.position)
-	query.collision_mask = int(_layers.get(player.peer_id, [4, 5])[1]) | 4
+	query.collision_mask = player.base_collision_mask() | 4
 	query.exclude = [player.get_rid()]
 	return player.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 

@@ -104,5 +104,5 @@
 
 - **可以刪**：沒用到的 `examples/<範例>/`、`examples/_tests/` 裡它的測試（`<範例>_test.tscn`、`scripts/<範例>_test.gd`）、`_dev/tools/make_examples.*`（它會用到範例，刪了範例會跳紅字）；三個都不用就整個 `examples/`
 - **不要刪**：`core/`、`addons/`、`docs/`、有在用的範例（它的 `QUESTIONS.md` 有編輯器步驟，也留著）
-- 刪掉的範例如果還在 `game_config.tres` 的 Levels 裡，換成你們的關卡（還沒有就先清空）
+- 刪掉的範例如果還在 `net_config.tres` 的「地圖」或「地圖資料夾」裡，換成你們的關卡（還沒有就先清空）；`game_config.tres` 的 Levels 留著 `lobby.tscn`
 - 刪完跑 `godot --headless --path . --import` 和要交的那一關，沒有紅字才同步

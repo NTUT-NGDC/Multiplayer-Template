@@ -1,6 +1,7 @@
 class_name PlatformMover
 extends Node
-## 平台移動：左右＋跳＋地面判斷。放在 NetPlayer 底下，只在主機算。
+## 平台移動：左右＋跳＋地面判斷。放在 NetPlayer 底下，只在操作這隻角色的那台電腦算（按下去馬上動）。
+## 地面判斷（on_floor）每台都算（主機的重生要知道誰站在地上）。
 ## 跳躍鍵在 PlayerInput 設（預設 W／↑／空白）。手感的數字都在下面，組員只改數字。
 
 signal jumped()
@@ -41,12 +42,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not Net.is_host() or _input == null:
-		return
 	var was_on_floor: bool = on_floor
 	var hit: KinematicCollision2D = KinematicCollision2D.new()
 	on_floor = _body.test_move(_body.global_transform, Vector2(0, 2), hit)   # 往下 2 像素會撞到東西＝站在地上
 	standing_on = hit.get_collider() if on_floor else null
+	if not NetPlayer.moves_here(_body) or _input == null:
+		return
 	if on_floor and not was_on_floor:
 		landed.emit()
 	_coyote = coyote_time if on_floor else _coyote - delta
@@ -65,5 +66,7 @@ func _physics_process(delta: float) -> void:
 
 ## 腳下的東西往左右走多快（踩在別人頭上時跟著走）
 func _ground_speed() -> float:
+	if standing_on is NetPlayer:
+		return (standing_on as NetPlayer).moving_velocity().x       # 別台的角色：用收到的位置算速度
 	var body: RigidBody2D = standing_on as RigidBody2D
-	return body.linear_velocity.x if body != null else 0.0
+	return body.linear_velocity.x if body != null and not body.freeze else 0.0

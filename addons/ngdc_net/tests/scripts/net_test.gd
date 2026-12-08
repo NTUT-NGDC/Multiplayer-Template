@@ -61,9 +61,16 @@ func _host() -> void:
 	Net.send("主機事件", {"n": 7})
 
 	var config: NetConfig = NetConfig.current()
-	_check(Net.instance().next_map == config.game_scene, "開房後：地圖先選 net_config 的「開始玩哪一關」")
+	_check(Net.instance().next_map == config.first_map(), "開房後：地圖先選 net_config 的第一張")
 	var maps: PackedStringArray = Net.maps()
-	_check(config.game_scene == "" or maps[0] == config.game_scene, "地圖清單：第一個是「開始玩哪一關」（%d 張）" % maps.size())
+	_check(maps.size() > 0 and maps[0] == config.first_map(), "地圖清單：第一個是預設的（%d 張）" % maps.size())
+	var listed: NetConfig = NetConfig.new()                       # 不同資料夾的地圖排在一起、找不到的跳過、資料夾裡的接在後面
+	listed.maps = ["res://examples/tag/levels/tag.tscn", "res://沒有這張.tscn", "res://examples/coop/levels/coop.tscn"]
+	listed.maps_dir = "res://examples/coop/levels"
+	var paths: PackedStringArray = listed.map_paths()
+	_check(paths.size() >= 2 and paths[0] == "res://examples/tag/levels/tag.tscn" and paths[1] == "res://examples/coop/levels/coop.tscn" and paths.count("res://examples/coop/levels/coop.tscn") == 1, "地圖清單：不同資料夾的都列、找不到的跳過、不重複")
+	listed.put_first("res://examples/coop/levels/coop.tscn")
+	_check(listed.maps.size() == 3 and listed.maps[0] == "res://examples/coop/levels/coop.tscn" and listed.maps[1] == "res://examples/tag/levels/tag.tscn", "地圖清單：排到第一張，其他的留著")
 	_check(Array(maps).all(func(path: String) -> bool: return not path.get_file().begins_with("_")), "地圖清單：_ 開頭的（測試暫存）不列")
 	Net.choose_map(LEVEL)                                         # 主機在大廳選地圖
 	Net.send("選好地圖了")
@@ -81,6 +88,7 @@ func _host() -> void:
 	_check(mine != null and mine.is_in_group("local_player") and not theirs.is_in_group("local_player"), "只有自己在 local_player")
 
 	(level.get_node("Oxygen") as Stat).value = 42.0
+	_check(theirs.freeze and not theirs.is_simulated() and mine.is_simulated(), "主機：客戶端的角色凍結（他自己算），自己的角色自己算")
 	theirs.role = "鬼"
 	theirs.teleport(Vector2(300, 200))
 	Net.send("設定好了")
@@ -126,6 +134,14 @@ func _offline_checks() -> void:
 	_check(config.property_get_replication_mode(NodePath(".:position")) == SceneReplicationConfig.REPLICATION_MODE_ALWAYS, "NetSync：每幀傳＝ALWAYS")
 	_check(config.property_get_replication_mode(NodePath(".:role")) == SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE, "NetSync：變了才傳＝ON_CHANGE")
 	_check(config.has_property(NodePath("Body:modulate")), "NetSync：子節點:屬性")
+	sync.replication_interval = 1.0 / 30.0                        # 平順：畫面晚 1.5 次傳送（0.05 秒）
+	sync.record(Vector2(0, 0), 1.0)
+	sync.record(Vector2(30, 0), 1.0 + 1.0 / 30.0)
+	_check(sync.shown_position(1.0 + 1.0 / 30.0).distance_to(Vector2(0, 0)) < 0.01 and sync.shown_position(1.0 + 2.0 / 30.0).distance_to(Vector2(15, 0)) < 0.5, "NetSync 平順：在收到的兩個位置中間補（晚一點點）")
+	sync.record(Vector2(600, 0), 1.1)
+	_check(sync.shown_position(1.1) == Vector2(600, 0), "NetSync 平順：跳很遠（傳送門、重生）直接跳過去")
+	_check(_jitter_steps() < 2.5, "NetSync 平順：Wi-Fi 時快時慢（0～40 毫秒），畫面還是平均地走（最大一步／平均一步＝%.1f）" % _jitter_steps())
+	_check(Net.ping() == -1 and Net.instance().get("_ui") != null and not (Net.instance().get("_ui") as NetOverlay).stats_text().contains("Ping"), "右上角：沒連線只顯示幀數")
 	sync.free()
 	var stat: Stat = Stat.new()
 	add_child(stat)
@@ -187,19 +203,27 @@ func _client() -> void:
 		_report()
 		return
 	_check(mine.is_me() and mine.is_in_group("local_player"), "客戶端：自己的角色 is_me()")
-	_check(mine.freeze, "客戶端：角色凍結（物理在主機算）")
+	_check(not mine.freeze and mine.is_simulated() and not spawner.get_player(1).is_simulated() and spawner.get_player(1).freeze, "客戶端：自己的角色自己算（不凍結）、別人的凍結只顯示")
 	await _wait(func() -> bool: return mine.role == "鬼" and (level.get_node("Oxygen") as Stat).value == 42.0 and mine.global_position.distance_to(Vector2(300, 200)) < 40.0, 5.0)
 	_check(mine.role == "鬼", "主機設的 role 同步過來")
 	_check((level.get_node("Oxygen") as Stat).value == 42.0, "主機改的 Stat 同步過來")
 	_check(mine.global_position.distance_to(Vector2(300, 200)) < 40.0, "主機改的位置同步過來")
+	var host_sync: NetSync = spawner.get_player(1).get_node_or_null("MoveSync") as NetSync
+	_check(host_sync != null and not host_sync.get("_snapshots").is_empty(), "客戶端：收到主機角色的位置，平順在補")
+	_check((mine.get_node("MoveSync") as NetSync).get("_snapshots").is_empty(), "客戶端：自己的角色不用等主機的位置")
+	var overlay: NetOverlay = Net.instance().get("_ui") as NetOverlay
+	_check(Net.ping() >= 0 and overlay.stats_text().begins_with("Ping ") and overlay.stats_text().contains("FPS"), "客戶端：右上角有 Ping 和幀數（%s）" % overlay.stats_text())
 	Input.action_press(&"move_right")
+	for i: int in 3:
+		await get_tree().physics_frame
+	_check(mine.linear_velocity.x > 0.0, "客戶端：按右，自己的角色馬上動（不用等主機）")
 	var ended: Array[String] = [""]
 	(level.get_node("NetRound") as NetRound).round_ended.connect(func(message: String) -> void: ended[0] = message)
 	var pressed_by: Array = []
 	(level.get_node("Button") as Interactable).completed.connect(func(by: Array) -> void: pressed_by.append_array(by))
 	await _wait(func() -> bool: return _has_event("去按", 1), 8.0)
 	await _wait(func() -> bool: return mine.global_position.x > 330.0, 2.0)          # 位置是每幀傳（不保證順序），可能比事件晚一點到
-	_check(mine.global_position.x > 330.0, "按右之後，自己的角色（從主機同步回來）往右")
+	_check(mine.global_position.x > 330.0, "按右之後，自己的角色往右")
 	Input.action_release(&"move_right")
 	Input.action_press(&"interact")
 	await _wait(func() -> bool: return not pressed_by.is_empty() and (level.get_node("Zone") as Zone).count == 1, 6.0)
@@ -251,6 +275,38 @@ func _wait(condition: Callable, seconds: float) -> void:
 		if not _is_client:
 			_has_event("客戶端結果", _other_id())
 		await get_tree().process_frame
+
+
+## 模擬不穩的網路：每 1/30 秒傳一次（每次走 10 像素），晚 0～40 毫秒才收到；畫面 144Hz。
+## 回傳「最大的一步 ÷ 平均一步」（1＝完全平均；倒退算很大）
+func _jitter_steps() -> float:
+	var sync: NetSync = NetSync.new()
+	sync.replication_interval = 1.0 / 30.0
+	var lag: Array[float] = [0.0, 0.04, 0.01, 0.03, 0.0, 0.035, 0.02, 0.0, 0.04, 0.005]
+	var sent: int = 0
+	var arrived: float = 0.0
+	var last_x: float = -1.0
+	var steps: Array[float] = []
+	for frame: int in 432:                                         # 3 秒
+		var now: float = 1.0 + frame / 144.0
+		while true:
+			var at: float = maxf(1.0 + sent / 30.0 + lag[sent % lag.size()], arrived)
+			if at > now:
+				break
+			arrived = at
+			sync.record(Vector2(sent * 10.0, 0), at)
+			sent += 1
+		if sent == 0:
+			continue
+		var x: float = sync.shown_position(now).x
+		if frame > 144 and last_x >= 0.0:                          # 前 1 秒讓它量網路
+			steps.append(x - last_x if x >= last_x else 999.0)
+		last_x = x
+	sync.free()
+	var total: float = 0.0
+	for step: float in steps:
+		total += minf(step, 50.0)
+	return steps.max() / maxf(total / steps.size(), 0.001)
 
 
 func _check(ok: bool, label: String) -> void:

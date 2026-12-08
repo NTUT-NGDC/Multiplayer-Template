@@ -5,6 +5,8 @@ extends Control
 ## 找不到房間時可以手動輸入主機的 IP（主機的大廳會顯示自己的 IP）。
 ##
 ## 樣子都在 lobby.tscn：打開就能拖位置、改字、改顏色（字型和面板底色在 ui/net_theme.tres）。
+## 按鈕顏色：Inspector 的 Theme Type Variation 填 PrimaryButton（綠，往前走：開房、開始）、
+## JoinButton（藍，加入）、DangerButton（紅，離開）；空著＝灰。三種顏色在 net_theme.tres 改。
 ## 名字前面有 % 的節點程式會用到，不要改名字、不要刪；其他的可以隨便改。
 ## 「一個房間」「一個玩家」是樣本：每找到一間房、每多一個人就複製一份。
 
@@ -148,7 +150,7 @@ func _refresh_room() -> void:
 	%開始.visible = Net.is_host()
 	%開始.disabled = net.players.size() < min_players or net.next_map == ""
 	if net.next_map == "":
-		%等待.text = "net_config.tres 還沒設定「開始玩哪一關」"
+		%等待.text = "net_config.tres 還沒設定「地圖」"
 	elif not Net.is_host():
 		%等待.text = "等主機按開始"
 	elif net.players.size() < min_players:

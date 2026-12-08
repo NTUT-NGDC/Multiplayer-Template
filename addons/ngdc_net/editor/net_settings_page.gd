@@ -34,6 +34,13 @@ var _grid: GridContainer
 var _samples: Dictionary = {}
 
 
+## 拿來讀欄位的樣本：是場景的就重新做一份（有些積木一建立就自己加子節點，複製會出錯）
+static func sample_of(node: Node) -> Node:
+	if node.scene_file_path != "":
+		return (load(node.scene_file_path) as PackedScene).instantiate()
+	return node.duplicate()
+
+
 func _ready() -> void:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -47,7 +54,7 @@ func _ready() -> void:
 	for path: String in sections:
 		var node: Node = root.get_node_or_null(path)
 		if node != null:
-			_samples[path] = node.duplicate()
+			_samples[path] = NetSettingsPage.sample_of(node)
 	root.free()
 
 

@@ -41,7 +41,8 @@ features/      每個功能一個資料夾，一個人負責
 levels/        主場景，指定一個人負責組裝
 shared/        大家都會用的東西（共用素材、常數），改之前先在組裡講
 docs/          遊戲概要、分工表、這份說明
-game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
+game_config.tres   遊戲名稱、Credits 名單；Levels 只放大廳（lobby.tscn）
+net_config.tres    連線遊戲的地圖（第一張是預設的）、幾個人
 ```
 
 ## 已經有的功能（不要重寫）
@@ -52,7 +53,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 | 暫停選單 | **自動加進每個遊戲場景**，按 Esc 開關：繼續／重來／設定／回標題 | `core/screens/pause_menu.tscn` |
 | 設定 | 音樂、音效音量（會記住）、全螢幕 | `core/screens/settings_panel.tscn` |
 | 勝利／失敗畫面 | `GameFlow.win("訊息")`、`GameFlow.lose("訊息")`，會暫停遊戲、顯示再玩一次／回標題；「回標題」可以換成別的：`GameFlow.set_title_button("回編輯器", 要做的事)`、`GameFlow.reset_title_button()`；暫時不要暫停選單（藏起「選單」、Esc 沒反應）：`GameFlow.set_pause_enabled(false)`，換場景就恢復 | `core/screens/` |
-| 關卡 | 把關卡場景拖進 `game_config.tres` 的 Levels。一關：開始遊戲直接進去；兩關以上：先到**關卡選擇**，勝利畫面有**下一關**，過關自動記住（`LevelProgress`）。換關卡不要自己寫 | `core/screens/level_select_screen.tscn` |
+| 關卡 | **連線遊戲**：關卡拖進 `net_config.tres` 的「地圖」（第一張是預設的；「地圖資料夾」裡的也會列出來），主機在大廳選一張、大家一起進去；`game_config.tres` 的 Levels **只放 `lobby.tscn`**，放別的關卡會變成單機闖關（先到關卡選擇、跳過大廳，Godot 輸出會跳警告）。只做單機的才用 Levels：一關直接進去，兩關以上有**關卡選擇**、**下一關**、過關自動記住（`LevelProgress`）。換關卡不要自己寫 | `net_config.tres`、`core/screens/level_select_screen.tscn` |
 | 製作名單 | 名單寫在 `game_config.tres` 的 Credits（一行一個「職位：名字」） | `core/screens/credits_screen.tscn` |
 | 換場景（有轉場） | `SceneManager.change_scene("res://...")`、`SceneManager.reload()`。**不要直接用 `get_tree().change_scene_to_file()`** | `core/scene_manager/` |
 | BGM／音效 | 場景裡放 `SoundBank` 節點登記名字，`AudioManager.play_bgm("名字")`、`AudioManager.play_sfx("名字")` | `core/audio_manager/` |
@@ -71,7 +72,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 
 #### 連線積木（`addons/ngdc_net/`）：這是多人連線遊戲，一定要照下面的規則
 
-先讀 [addons/ngdc_net/README.md](../addons/ngdc_net/README.md)。已經有：大廳（開房、找房間、加入）、玩家出生 `PlayerSpawner`、玩家 `NetPlayer`（俯視角、平台）、輸入 `PlayerInput`、數值 `Stat`／`StatBar`、互動 `Interactable`、區域 `Zone`、重生 `Respawner`／重生旗 `Checkpoint`、巡邏怪 `PatrolEnemy`（平台）、計分 `ScoreBoard`、一局的規則 `NetRound`（倒數、計時、結果、再玩一次）、同步 `NetSync`、只在主機跑 `HostOnly`、生成 `NetSpawner`、事件 `Net.send()`。**不要自己寫連線、大廳、同步、`@rpc`。**
+先讀 [addons/ngdc_net/README.md](../addons/ngdc_net/README.md)。已經有：大廳（開房、找房間、加入）、玩家出生 `PlayerSpawner`、玩家 `NetPlayer`（俯視角、平台）、輸入 `PlayerInput`、數值 `Stat`／`StatBar`、互動 `Interactable`、區域 `Zone`、重生 `Respawner`／重生旗 `Checkpoint`、巡邏怪 `PatrolEnemy`（平台）、撿東西 `Pickup`、彈跳板 `BouncePad`、傳送門 `Portal`、計分 `ScoreBoard`、一局的規則 `NetRound`（倒數、計時、結果、再玩一次）、同步 `NetSync`、只在主機跑 `HostOnly`、生成 `NetSpawner`、事件 `Net.send()`。**不要自己寫連線、大廳、同步、`@rpc`。**
 
 - **主機說了算**：會影響勝負、分數、位置、生成、亂數的程式只在主機跑（開頭 `if not Net.is_host(): return`，或放 `HostOnly` 底下）。客戶端改這些值沒用，下一次同步就被蓋回去
 - **角色不准讀 `Input`**：讀 `player.input.move`、`input.jump_pressed()`、`input.action_pressed()`、`input.interact_held`
@@ -79,6 +80,7 @@ game_config.tres   遊戲名稱、關卡（Levels）、Credits 名單
 - **手感和特效在本機**：音效、震動、粒子接在 signal 或事件上，每台自己播；只給自己看的用 `player.is_me()` 判斷
 - **同一台電腦可能有兩個人（2P）**：2P 的編號是負的。找自己的角色用 `player.is_me()`、`Net.is_local(id)`，**不要寫 `id == Net.my_id()`**；鏡頭跟隨群組填 `local_view`
 - 移動玩家用 `player.teleport(位置)`，不要直接改 RigidBody2D 的 `position`
+- **角色的移動在操作它的那台算**（按下去馬上動）：要改角色速度（衝刺、擊退）寫在 `if player.is_simulated():` 裡面，不是 `Net.is_host()`；誰抓到誰、分數這些規則還是主機判斷
 - **改介面的樣子**（大廳、倒數和結果、排行榜、數值條）：改那個 `.tscn` 或主題 `addons/ngdc_net/ui/net_theme.tres`，不要改程式；名字前面有 `%` 的節點不要改名、不要刪（對照表在 addons README「改介面的樣子」）
 - 開工前請使用者填（或幫他填）`docs/game_overview.md` 的**規則表**和**訊息設計表**，照表寫
 - 驗證：一個人 F6 測一次（沒連線時自己就是主機；按 Enter 加入 2P，兩個人一起測），再請使用者用「除錯 → 自訂執行實例」開 2～3 個視窗測連線

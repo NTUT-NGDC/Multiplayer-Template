@@ -1,6 +1,6 @@
 class_name TopDownMover
 extends Node
-## 俯視角移動：八方向，沒有重力。放在 NetPlayer 底下，只在主機算。
+## 俯視角移動：八方向，沒有重力。放在 NetPlayer 底下，只在操作這隻角色的那台電腦算（按下去馬上動）。
 ## 手感有點滑是故意的（笨拙才好笑）；想要比較利落就把「加速度」調高。
 
 ## 最快多快（像素／秒）
@@ -19,7 +19,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not Net.is_host() or _input == null:
+	if not NetPlayer.moves_here(_body) or _input == null:
 		return
 	var target: Vector2 = _input.move * speed
 	var rate: float = acceleration if _input.move != Vector2.ZERO else friction

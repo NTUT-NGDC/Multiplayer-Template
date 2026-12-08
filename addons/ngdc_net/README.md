@@ -2,19 +2,20 @@
 
 區域網路多人遊戲（2 人到全場十幾人）。**通訊的部分已經寫好了，你們要設計的是「傳什麼」。**
 
-已經用起手包開好 repo 的組：把整個 `addons/ngdc_net/` 資料夾複製到你們的 `addons/` 就能用（不用改 `project.godot`），再把 `lobby.tscn` 放進 `game_config.tres` 的 Levels、複製一份 `net_config.tres` 到專案最上層。
+已經用起手包開好 repo 的組：把整個 `addons/ngdc_net/` 資料夾複製到你們的 `addons/` 就能用（不用改 `project.godot`），再把 `lobby.tscn` 放進 `game_config.tres` 的 Levels（**只放它**）、複製一份 `net_config.tres` 到專案最上層，關卡拖進它的「地圖」。
 
 ## 連線怎麼運作：主機說了算
 
 ```
-你的電腦（客戶端）           主機（也是一個玩家）                   其他人
-按鍵 ──輸入──────────▶  用每個人的輸入算移動、物理、規則、分數
-                         位置、數值 ──同步──────────────────▶  只顯示結果
-                         「抓到了！」──事件────────────────▶  每台自己播音效、震畫面
+你的電腦（客戶端）                 主機（也是一個玩家）                  其他人
+自己的角色自己算 ──位置──────▶  裁判：規則、分數、誰抓到誰、門、怪 ──▶  只顯示結果
+按鍵 ──輸入──────────────────▶  （互動、按鈕用）
+                                「抓到了！」──事件────────────────▶  每台自己播音效、震畫面
 ```
 
-- **客戶端只送輸入，主機算全部**。所以加功能就像寫單人遊戲：寫在主機上就好，積木會幫你同步
-- **規則和結果在主機，手感和特效在本機**：分數、勝負、生怪、亂數只在主機；音效、震動、粒子每台自己播
+- **自己的角色自己算**：移動、跳、衝刺、彈跳墊、傳送門都在操作那隻角色的電腦算，按下去馬上動；位置再傳給大家（別人的角色在你畫面上會平順地補動畫，大約晚 0.05 秒；Wi-Fi 不穩時自動多等一點，最多 0.25 秒）
+- **其他事主機說了算**：分數、勝負、誰抓到誰、門、生怪、亂數只在主機判斷。所以加規則就像寫單人遊戲：寫在主機上就好，積木會幫你同步
+- **手感和特效在本機**：音效、震動、粒子每台自己播
 - 角色**不要直接讀 `Input`**，讀 `PlayerInput`（不然主機會用主機的鍵盤去動別人的角色）
 
 ## 開房、加入
@@ -22,10 +23,10 @@
 1. 標題按「開始遊戲」→ **大廳**：輸入名字
 2. 一個人按「**開房**」當主機；其他人在「找到的房間」點一下加入
 3. 找不到房間：輸入主機大廳上顯示的 IP（例：`192.168.0.18`，Wi-Fi 的人用 26 開頭的 Radmin IP）
-4. 主機在「地圖」選一張（`net_config.tres` 的「地圖資料夾」裡的關卡；只有一張就不用選），按「**開始**」大家一起進去
+4. 主機在「地圖」選一張（`net_config.tres` 的「地圖」和「地圖資料夾」裡的關卡，第一張是預設的；只有一張就不用選），按「**開始**」大家一起進去
 5. 一局結束：主機按「再玩一次」或「回大廳」。遊戲中才加入的人會在大廳等，下一局一起進去
 
-連線中按 **Esc** 是「離開房間」（連線遊戲不能暫停）；**F9** 看連線資訊（我的編號、延遲、人數）。
+連線中按 **Esc** 是「離開房間」（連線遊戲不能暫停）；**F9** 看連線資訊（我的編號、延遲、人數）；右上角是 **Ping 和幀數**（**F3** 開關，`net_config.tres` 可以預設關掉）。
 
 ### 同一台電腦兩個人（2P）
 
@@ -61,7 +62,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | 積木 | 拖哪個 | 做什麼 | 常用的 |
 | --- | --- | --- | --- |
 | 玩家出生 | `player/player_spawner.tscn` | 每個人生一隻「玩家場景」；底下的 Marker2D 是出生點，人多時自動排開。「單機測試假人」填幾個，F6 時就多幾個不會動的假人（連線時不會出現） | 玩家場景、單機測試假人、`get_player(id)` |
-| 玩家（俯視角） | `player/top_down_player.tscn` | 八方向走、互相推得動；顏色和名字照大廳 | `is_me()`、`role`、`peer_id`、`teleport(位置)` |
+| 玩家（俯視角） | `player/top_down_player.tscn` | 八方向走（自己的角色自己算，按下去馬上動）；顏色和名字照大廳 | `is_me()`、`role`、`peer_id`、`teleport(位置)`、`is_simulated()` |
 | 玩家（平台） | `player/platform_player.tscn` | 左右＋跳，土狼時間、跳躍緩衝；站在別人頭上會跟著他走 | 同上；手感在 Mover 調 |
 | 數值 | `stat/stat.tscn` | 氧氣、血量、分數；上下限、每秒增減 | `damage()`、`heal()`；signal `changed`、`depleted`、`filled` |
 | 數值條 | `stat/stat_bar.tscn` | 顯示一個 Stat（放 HUD） | 檢查器指定 Stat |
@@ -70,9 +71,12 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | 重生 | `respawn/respawner.tscn` | 掉下去或被打到（`kill(玩家)`）過幾秒復活：從重生旗，或從站在地上的隊友頭上掉下來（像 Pico Park）；等復活時看不見、碰不到 | 在哪裡復活、過幾秒、掉到多低算掉下去；signal `died`、`respawned` |
 | 重生旗 | `respawn/checkpoint.tscn` | 有人碰到就插起來，之後從最後插的那支復活 | signal `activated(by)` |
 | 巡邏怪（平台） | `patrol/patrol_enemy.tscn` | 左右走，撞牆或走到邊緣就回頭；玩家穿得過它 | 速度、往哪走；signal `touched_player(玩家)` 連到 Respawner 的 `kill` |
+| 撿東西 | `pickup/pickup.tscn` | 碰到就撿走，兩個人同時碰到只有一個拿到；過幾秒在原地、底下的 Marker2D 其中一個、或範圍裡隨機重生 | 加幾分（有計分板就自動加）、幾秒後重生、重生在哪；signal `picked(玩家)` 接道具效果 |
+| 彈跳板 | `bounce/bounce_pad.tscn` | 碰到就彈出去；轉 90 度就往旁邊彈（俯視角也能用） | 力道、方向；signal `bounced` |
+| 傳送門 | `portal/portal.tscn` | 走進去從另一個出來：「第幾組」填一樣的兩個互通；剛傳過來的不會被傳回去 | 第幾組、傳到哪（單向：指另一個門或 Marker2D）、保留速度；signal `teleported` |
 | 計分 | `score/scoreboard.tscn` | 每個人的分數，右上角排行；幾分就贏、時間到宣布最高分 | `add(玩家)` 加 1 分、`subtract(玩家)` 扣 1 分、`add(玩家, 5)`；signal `score_changed` |
 | 一局的規則 | `round/net_round.tscn` | 倒數、計時、結果畫面、再玩一次 | `end_round("訊息")`；signal `round_started`、`time_up` |
-| 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」 | 子節點的屬性打 `子節點:屬性` |
+| 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」；「平順」（預設開）讓客戶端的位置在兩次同步之間補動畫，不會一格一格跳 | 子節點的屬性打 `子節點:屬性` |
 | 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
 | 生成 | `spawn/net_spawner.tscn` | 主機生的東西每台都出現 | `spawn(場景, 位置)` |
 
@@ -97,14 +101,14 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | --- | --- |
 | 大廳 | `lobby/lobby.tscn`（「一個房間」「一個玩家」是樣本，有幾間房、幾個人就複製幾份） |
 | 倒數、剩幾秒、結果和「再玩一次」 | `round/round_ui.tscn`（想某一關換樣子：複製一份，拉進 NetRound 的「介面場景」） |
-| 跳一行字、「離開房間？」、F9 連線資訊 | `net/net_overlay.tscn` |
+| 跳一行字、「離開房間？」、右上角 Ping 和幀數、F9 連線資訊 | `net/net_overlay.tscn` |
 | 排行榜 | `score/scoreboard.tscn`（「一行」是樣本，每個玩家複製一份） |
 | 數值條 | `stat/stat_bar.tscn` |
 
 名字前面有 `%` 的節點程式會用到，不要改名字、不要刪；其他的可以隨便加、隨便改。
-字型、面板底色、字的外框統一在 `ui/net_theme.tres`：改一次，用這個主題的介面一起變。
+字型、面板底色、字的外框統一在 `ui/net_theme.tres`：改一次，用這個主題的介面一起變。只想某一張地圖換樣子：用範例編輯器的「介面」頁，什麼都不選，改「整體主題」，跟地圖一起存。
 提示字：HUD 底下的 Label 掛 `ui/scripts/fade_hint.gd`（FadeHint），一局開始時出現、幾秒後淡掉。
-自己做關卡編輯器的話：「規則」這種改檢查器數值的頁用 `editor/net_settings_page.gd`（NetSettingsPage）；「介面」頁（看得到畫面、拖拉、改字和顏色、加文字）用 `editor/net_ui_page.gd`（NetUiPage），地圖存改動、做關卡時套上去用 `editor/net_ui_layout.gd`（NetUiLayout）。用法都寫在檔案最上面。
+自己做關卡編輯器的話：「規則」這種改檢查器數值的頁用 `editor/net_settings_page.gd`（NetSettingsPage）；「介面」頁（看得到畫面、拖拉、拖四個角或四邊改大小、改字和顏色、加文字／面板／圖片、整體主題）用 `editor/net_ui_page.gd`（NetUiPage），地圖存改動、做關卡時套上去用 `editor/net_ui_layout.gd`（NetUiLayout）；地圖上放金幣、彈跳板、傳送門用 `editor/net_gadgets.gd`（NetGadgets：種類、欄位、大小、怎麼畫、傳送門配對）和右邊的面板 `editor/net_gadget_panel.gd`（NetGadgetPanel）。用法都寫在檔案最上面。
 
 ## 寫程式的話
 
@@ -123,7 +127,8 @@ player.input.move             # 方向；input.jump_pressed()、input.action_pre
 - **會影響結果的事只在主機做**：開頭寫 `if not Net.is_host(): return`，或放在 HostOnly 底下
 - 要讓大家看到的值：放進 NetSync（或用 Stat）；只發生一次的事：`Net.send()`
 - 主機判斷好了要每台都發同一個 signal：`Net.emit_everywhere(節點, &"signal 名字", [參數])`
-- 移動玩家用 `player.teleport(位置)`，不要直接改 `position`（物理引擎會蓋回去）
+- 移動玩家用 `player.teleport(位置)`，不要直接改 `position`（物理引擎會蓋回去）；主機呼叫也可以，會通知操作他的那台
+- 自己寫會**改角色速度**的東西（衝刺、擊退、加速帶）：在 `player.is_simulated()` 是 true 的那台改 `linear_velocity`（角色的移動在那台算，主機改了會被蓋回去）
 - 不用寫 `@rpc`。做不到的話跟社長說，可能是積木要補的地方
 
 ## 設計：先填兩張表
@@ -151,4 +156,5 @@ player.input.move             # 方向；input.jump_pressed()、input.action_pre
 ```
 godot --headless --path . res://addons/ngdc_net/tests/net_test.tscn         # 主機＋客戶端：找房間、加入、事件、同步、輸入、互動、區域
 godot --headless --path . res://addons/ngdc_net/tests/late_join_test.tscn   # 遊戲中加入，下一局一起進去
+godot --headless --path . res://addons/ngdc_net/tests/host_leave_test.tscn  # 主機離開（按離開、關視窗、當機），客戶端自己回大廳
 ```

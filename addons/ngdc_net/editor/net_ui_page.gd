@@ -1,7 +1,8 @@
 class_name NetUiPage
 extends PanelContainer
-## 關卡編輯器的「介面」頁：左邊是遊戲畫面（1280×720 縮小），點介面選取、拖著移動、拖右下角改大小；
-## 右邊改選到的那個（文字、字大小、顏色、面板底色、要不要顯示）。改的東西跟地圖一起存（map.ui，見 NetUiLayout）。
+## 關卡編輯器的「介面」頁：左邊是遊戲畫面（1280×720 縮小），點介面選取、拖著移動、拖四個角或四邊改大小；
+## 右邊改選到的那個（文字、字大小、顏色、面板底色、圖片、要不要顯示）；什麼都沒選時改整體主題（字型、面板樣子）。
+## 改的東西跟地圖一起存（map.ui，見 NetUiLayout）。
 ##
 ## 用法（編輯器的 _build_pages()）：
 ##   var page := NetUiPage.new()
@@ -24,7 +25,7 @@ const SCALE: float = 0.68
 const SCREEN: Vector2 = Vector2(1280, 720)
 ## 拖的時候對齊幾像素（按住 Shift 不對齊）
 const SNAP: float = 8.0
-## 右下角改大小的方塊多大（畫面上的像素）
+## 改大小的方塊多大（畫面上的像素）
 const HANDLE: float = 10.0
 
 ## 從哪個場景讀欄位的樣子
@@ -59,8 +60,10 @@ var _copies: Dictionary = {}
 var _samples: Dictionary = {}
 ## 看不到的時候換了地圖：下次出現再重做畫面
 var _stale: bool = false
-## 正在拖：{"path", "size"（改大小）, "from"（滑鼠開始的位置）, "start"（開始的 offsets）}
+## 正在拖：{"path", "edge"（拖哪個把手，Vector2i(-1～1, -1～1)；(0, 0)＝移動）, "from"（滑鼠開始的位置）, "start"（開始的 offsets）}
 var _drag: Dictionary = {}
+## 整體主題現在的樣子（refresh 時讀）
+var _theme_now: Dictionary = {}
 
 
 func _ready() -> void:
@@ -72,10 +75,11 @@ func _ready() -> void:
 	page.add_child(tools)
 	_tool_button(tools, "＋文字", func() -> void: add_item("text"))
 	_tool_button(tools, "＋面板", func() -> void: add_item("panel"))
+	_tool_button(tools, "＋圖片", func() -> void: add_item("image"))
 	_delete_button = _tool_button(tools, "刪除", delete_selected)
 	_delete_button.add_theme_color_override("font_color", Color(1.0, 0.55, 0.5))
 	var tip: Label = Label.new()
-	tip.text = "點介面選取｜拖著移動、拖右下角改大小（按住 Shift 不對齊）｜字型、整個遊戲的面板樣子在 addons/ngdc_net/ui/net_theme.tres"
+	tip.text = "點介面選取｜拖著移動、拖角或邊改大小（按住 Shift 不對齊）｜點空白的地方改整體主題（字型、面板樣子）"
 	tip.add_theme_font_size_override("font_size", 13)
 	tip.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
 	tools.add_child(tip)
@@ -116,6 +120,7 @@ func refresh() -> void:
 		return
 	var root: Node = level.call()
 	NetUiLayout.ensure_round_ui(root)
+	_theme_now = NetUiLayout.theme_values(NetUiLayout.current_theme(root))
 	var paths: Array = items.keys()
 	for path: String in NetUiLayout.added_paths(root):
 		paths.append(path)
@@ -170,7 +175,7 @@ func _show_popups() -> void:
 			(_copies[path] as Control).visible = path == selected
 
 
-## 加一個文字或面板（kind＝"text"、"panel"），放在畫面正中間
+## 加一個文字、面板或圖片（kind＝"text"、"panel"、"image"），放在畫面正中間
 func add_item(kind: String) -> void:
 	if map == null:
 		return
@@ -187,7 +192,7 @@ func add_item(kind: String) -> void:
 	map.emit_changed()
 	selected = path
 	refresh()
-	say.call("加了「%s」：拖著移動，右邊改字和顏色" % path.get_file())
+	say.call("加了「%s」：拖著移動，右邊改%s" % [path.get_file(), "圖片" if kind == "image" else "字和顏色"])
 
 
 ## 刪掉選到的（只能刪自己加的；內建的用「顯示」關掉）
@@ -224,6 +229,25 @@ func set_prop(path: String, key: String, value: Variant) -> void:
 		_show_popups()
 	map.emit_changed()
 	_overlay.queue_redraw()
+
+
+## 改整體主題（key 見 NetUiLayout 的 "_theme"；"_reset"＝回到預設）；畫面重做
+func set_theme_prop(key: String, value: Variant) -> void:
+	if map == null or (_theme_now.get(key) == value and key != "_reset"):
+		return
+	will_change.emit()
+	var ui: Dictionary = map.get("ui")
+	var values: Dictionary = (ui.get(NetUiLayout.THEME_KEY, {}) as Dictionary).duplicate()
+	if key == "_reset":
+		values = {"_reset": true}
+	else:
+		values[key] = value
+	ui[NetUiLayout.THEME_KEY] = values
+	map.emit_changed()
+	var keep: String = selected
+	refresh()
+	selected = keep if _copies.has(keep) else ""
+	_show_side()
 
 
 ## 改地圖的 settings（節點、欄位）；改了字的（例如提示的文字）畫面重做
@@ -302,10 +326,25 @@ func _rect_of(path: String) -> Rect2:
 	return Rect2(copy.position, copy.size)
 
 
-func _handle_rect(path: String) -> Rect2:
+## 改大小的把手：四個角、四邊的中間。edge＝Vector2i(-1 左／0 中／1 右, -1 上／0 中／1 下)
+func _handle_rect(path: String, edge: Vector2i) -> Rect2:
 	var rect: Rect2 = _rect_of(path)
 	var half: float = HANDLE / SCALE / 2.0
-	return Rect2(rect.end - Vector2(half, half), Vector2(half, half) * 2.0)
+	var at: Vector2 = rect.get_center() + Vector2(edge) * rect.size / 2.0
+	return Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0)
+
+
+const EDGES: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
+
+
+## 這個點在選到的那個的哪個把手上（沒有＝(0, 0)）
+func _edge_at(at: Vector2) -> Vector2i:
+	if selected == "":
+		return Vector2i.ZERO
+	for edge: Vector2i in EDGES:
+		if _handle_rect(selected, edge).has_point(at):
+			return edge
+	return Vector2i.ZERO
 
 
 func _overlay_input(event: InputEvent) -> void:
@@ -330,15 +369,15 @@ func _overlay_input(event: InputEvent) -> void:
 
 
 func _press(at: Vector2) -> void:
-	var resize: bool = selected != "" and _handle_rect(selected).has_point(at)
-	var path: String = selected if resize else item_at(at)
+	var edge: Vector2i = _edge_at(at)
+	var path: String = selected if edge != Vector2i.ZERO else item_at(at)
 	if path != selected:
 		select(path)
 	if path == "":
 		_overlay.queue_redraw()
 		return
 	var copy: Control = _copies[path]
-	_drag = {"path": path, "size": resize, "from": at, "start": Vector4(copy.offset_left, copy.offset_top, copy.offset_right, copy.offset_bottom), "start_position": copy.position, "moved": false}
+	_drag = {"path": path, "edge": edge, "from": at, "start": Vector4(copy.offset_left, copy.offset_top, copy.offset_right, copy.offset_bottom), "start_position": copy.position, "moved": false}
 	_overlay.queue_redraw()
 
 
@@ -351,14 +390,26 @@ func _move_to(at: Vector2, snap: bool) -> void:
 			return
 		will_change.emit()                                           # 真的開始拖才記上一步
 		_drag["moved"] = true
-	if _drag["size"]:
-		var start_rect: Rect2 = _rect_of(_drag["path"])
-		var end: Vector2 = start_rect.position + Vector2(start.z - start.x, start.w - start.y) + delta
-		if snap:
-			end = end.snapped(Vector2(SNAP, SNAP))
-		var new_size: Vector2 = (end - start_rect.position).max(Vector2(16, 16))
-		copy.offset_right = start.x + new_size.x
-		copy.offset_bottom = start.y + new_size.y
+	var edge: Vector2i = _drag["edge"]
+	if edge != Vector2i.ZERO:
+		var from: Vector2 = _drag["start_position"]                    # 開始時的左上角、右下角（畫面上的像素）
+		var to: Vector2 = from + Vector2(start.z - start.x, start.w - start.y)
+		var left: float = from.x
+		var top: float = from.y
+		var right: float = to.x
+		var bottom: float = to.y
+		if edge.x == -1:
+			left = minf(_snap_value(from.x + delta.x, snap), right - 16.0)
+		elif edge.x == 1:
+			right = maxf(_snap_value(to.x + delta.x, snap), left + 16.0)
+		if edge.y == -1:
+			top = minf(_snap_value(from.y + delta.y, snap), bottom - 16.0)
+		elif edge.y == 1:
+			bottom = maxf(_snap_value(to.y + delta.y, snap), top + 16.0)
+		copy.offset_left = start.x + left - from.x
+		copy.offset_top = start.y + top - from.y
+		copy.offset_right = start.z + right - to.x
+		copy.offset_bottom = start.w + bottom - to.y
 	else:
 		var target: Vector2 = (_drag["start_position"] as Vector2) + delta
 		if snap:
@@ -369,6 +420,10 @@ func _move_to(at: Vector2, snap: bool) -> void:
 		copy.offset_top += shift.y
 		copy.offset_bottom += shift.y
 	_overlay.queue_redraw()
+
+
+func _snap_value(value: float, snap: bool) -> float:
+	return snappedf(value, SNAP) if snap else value
 
 
 ## 對齊：格線、畫面正中間、畫面邊緣（留 12 像素）
@@ -406,8 +461,10 @@ func _draw_overlay() -> void:
 		var scaled: Rect2 = Rect2(rect.position * SCALE, rect.size * SCALE)
 		if path == selected:
 			_overlay.draw_rect(scaled, Color(1.0, 0.85, 0.3), false, 2.0)
-			var handle: Rect2 = _handle_rect(path)
-			_overlay.draw_rect(Rect2(handle.position * SCALE, handle.size * SCALE), Color(1.0, 0.85, 0.3))
+			for edge: Vector2i in EDGES:
+				var handle: Rect2 = _handle_rect(path, edge)
+				_overlay.draw_rect(Rect2(handle.position * SCALE, handle.size * SCALE), Color(1.0, 0.85, 0.3))
+				_overlay.draw_rect(Rect2(handle.position * SCALE, handle.size * SCALE), Color(0.1, 0.1, 0.1), false, 1.0)
 		else:
 			_overlay.draw_rect(scaled, Color(1, 1, 1, 0.25), false, 1.0)
 
@@ -473,6 +530,7 @@ func _show_side() -> void:
 			pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			pick.pressed.connect(select.bind(path))
 			_list.add_child(pick)
+		_add_theme_fields()
 		_add_settings(map_fields, true)
 		return
 	var config: Dictionary = items.get(selected, {})
@@ -496,7 +554,61 @@ func _show_side() -> void:
 		_field(LevelEditorForm.color("panel_color", "底色"), now["panel_color"], changed)
 		_field(LevelEditorForm.color("border_color", "邊框顏色"), now["border_color"], changed)
 		_field(LevelEditorForm.number("radius", "圓角", 0, 40, 1, "", "", true), now["radius"], changed)
+	if now.has("image"):
+		var images: PackedStringArray = NetUiLayout.image_files()
+		if not images.has(now["image"]):
+			images.insert(0, now["image"])
+		var names: Array = Array(images).map(func(file: String) -> String: return file.get_file() if file != "" else "（沒有）")
+		_field(LevelEditorForm.options("image", "圖片", names, "專案裡的圖片（放進專案資料夾就會出現）", Array(images)), now["image"], changed)
+		_field(LevelEditorForm.color("tint", "染色", "白色＝原本的顏色"), now["tint"], changed)
+		_field(LevelEditorForm.check("keep_aspect", "保持比例", "不打勾＝拉滿整個框"), now["keep_aspect"], changed)
 	_add_settings(config.get("fields", {}), false)
+
+
+## 什麼都沒選時：整體主題（這張地圖的介面一起換）
+func _add_theme_fields() -> void:
+	var heading: Label = Label.new()                                 # 放在清單底下自己一塊（標題很長，放進右邊的表格會把欄位擠出去）
+	heading.text = "整體主題（這張地圖的介面一起換）"
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
+	_list.add_child(heading)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	_list.add_child(grid)
+	var fonts: PackedStringArray = NetUiLayout.font_files()
+	var font_values: Array = [""] + Array(fonts)
+	var font_names: Array = ["專案預設"] + Array(fonts).map(func(file: String) -> String: return file.get_file().get_basename())
+	if not font_values.has(_theme_now["font"]):
+		font_values.append(_theme_now["font"])
+		font_names.append(String(_theme_now["font"]).get_file().get_basename())
+	var changed: Callable = func(key: String, value: Variant) -> void: set_theme_prop(key, value)
+	var field: Callable = func(form: Dictionary, value: Variant) -> void: LevelEditorForm.add(grid, form, value, changed, 110, 15)
+	field.call(LevelEditorForm.options("font", "字型", font_names, "專案裡的字型檔（.ttf／.otf／.woff2，放進專案資料夾就會出現）", font_values), _theme_now["font"])
+	field.call(LevelEditorForm.number("font_size", "字的大小", 8, 96, 1, "", "沒有自己設大小的字", true), _theme_now["font_size"])
+	field.call(LevelEditorForm.color("font_color", "字的顏色", "沒有自己設顏色的字"), _theme_now["font_color"])
+	field.call(LevelEditorForm.number("outline_size", "黑框粗細", 0, 24, 1, "", "字外面的黑邊", true), _theme_now["outline_size"])
+	field.call(LevelEditorForm.color("panel_color", "面板底色"), _theme_now["panel_color"])
+	field.call(LevelEditorForm.color("border_color", "面板邊框"), _theme_now["border_color"])
+	field.call(LevelEditorForm.number("radius", "面板圓角", 0, 40, 1, "", "", true), _theme_now["radius"])
+	var reset: Button = Button.new()
+	reset.text = "主題回到預設"
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.add_theme_font_size_override("font_size", 14)
+	reset.pressed.connect(func() -> void:
+		set_theme_prop("_reset", true)
+		say.call("整體主題回到預設（net_theme.tres）"))
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_list.add_child(reset)
+
+
+func _heading(text: String) -> void:
+	var heading: Label = Label.new()
+	heading.text = text
+	heading.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
+	_grid.add_child(heading)
+	_grid.add_child(Control.new())
 
 
 func _field(field: Dictionary, value: Variant, changed: Callable) -> void:
@@ -510,11 +622,7 @@ func _add_settings(sections: Dictionary, headings: bool) -> void:
 		if not _samples.has(path) or not settings.has(path):
 			continue
 		if headings:
-			var heading: Label = Label.new()
-			heading.text = titles.get(path, path)
-			heading.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
-			_grid.add_child(heading)
-			_grid.add_child(Control.new())
+			_heading(titles.get(path, path))
 		for field: Dictionary in LevelEditorForm.fields_of(_samples[path], sections[path]):
 			var name: String = field["name"]
 			field["label"] = labels.get(name, field["label"])
@@ -531,7 +639,7 @@ func _load_samples() -> void:
 	for path: String in wanted:
 		var node: Node = root.get_node_or_null(path)
 		if node != null:
-			_samples[path] = node.duplicate()
+			_samples[path] = NetSettingsPage.sample_of(node)
 	root.free()
 
 

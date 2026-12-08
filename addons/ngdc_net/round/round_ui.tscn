@@ -85,6 +85,7 @@ alignment = 1
 [node name="再玩一次" type="Button" parent="結果/清單/主機按鈕"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 22
 text = "再玩一次"
 

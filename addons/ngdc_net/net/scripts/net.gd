@@ -121,7 +121,8 @@ static func send(event_name: String, data: Dictionary = {}) -> void:
 	instance()._send(event_name, data)
 
 
-## 主機用：叫每台的「同一個節點」都發出這個 signal（積木內部用，主機判定之後通知大家）
+## 叫每台的「同一個節點」都發出這個 signal（積木內部用，主機判定之後通知大家）。
+## 客戶端呼叫的話（例如自己的角色踩到彈跳墊）會先送到主機，再由主機通知大家
 static func emit_everywhere(node: Node, signal_name: StringName, args: Array = []) -> void:
 	instance()._emit_everywhere(node, signal_name, args)
 
@@ -131,23 +132,18 @@ static func start_game(path: String = "") -> void:
 	instance()._start_game(path)
 
 
-## 大廳可以選的地圖：net_config.tres「地圖資料夾」裡的關卡（檔名 _ 開頭的不算）＋「開始玩哪一關」
+## Ping：客戶端到主機來回幾毫秒（主機、沒連線＝-1）
+static func ping() -> int:
+	var peer: ENetMultiplayerPeer = _mp().multiplayer_peer as ENetMultiplayerPeer
+	if peer == null or _mp().is_server() or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return -1
+	var host_peer: ENetPacketPeer = peer.get_peer(1)
+	return int(host_peer.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if host_peer != null else -1
+
+
+## 大廳可以選的地圖：net_config.tres 的「地圖」＋「地圖資料夾」裡的關卡（檔名 _ 開頭的不算）；第一張是預設的
 static func maps() -> PackedStringArray:
-	var config: NetConfig = NetConfig.current()
-	var result: PackedStringArray = []
-	if config.game_scene != "":
-		result.append(config.game_scene)
-	var dir: String = config.maps_dir
-	if dir != "":
-		if not dir.ends_with("/"):
-			dir += "/"
-		var names: PackedStringArray = ResourceLoader.list_directory(dir)   # 匯出後也找得到（.remap 會自己換回來）
-		names.sort()
-		for file: String in names:
-			var path: String = dir + file
-			if file.get_extension() in ["tscn", "scn"] and not file.begins_with("_") and not result.has(path):
-				result.append(path)
-	return result
+	return NetConfig.current().map_paths()
 
 
 ## 地圖顯示的名字（檔名）
@@ -264,7 +260,7 @@ static func local_ips() -> Array[Dictionary]:
 	return result
 
 
-## 主機用：這個玩家現在看得到關卡裡同步的東西嗎（載完這一局的關卡才看得到）
+## 這個玩家現在看得到關卡裡同步的東西嗎（載完這一局的關卡才看得到；主機會把名單傳給大家）
 static func can_see(peer_id: int) -> bool:
 	return instance()._loaded.has(peer_id)
 
@@ -291,6 +287,14 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	get_tree().scene_changed.connect(_on_scene_changed)
 	_overlay()
+	_check_game_config()
+
+
+## game_config.tres 的 Levels 放了大廳以外的關卡：起手包會當成單機闖關（關卡選擇、下一關），不會進大廳
+func _check_game_config() -> void:
+	var levels: PackedStringArray = GameConfig.current().level_paths()
+	if levels.has(LOBBY_SCENE) and levels.size() > 1:
+		push_warning("game_config.tres 的 Levels 除了大廳還有別的關卡：連線遊戲的關卡要放 net_config.tres 的「地圖」，Levels 只放 lobby.tscn（不然開始遊戲會先到關卡選擇、跳過大廳）")
 
 
 func _overlay() -> NetOverlay:
@@ -333,7 +337,7 @@ func _host(port: int, max_players: int) -> Error:
 		players[-1] = {"name": my_name + " 2P", "color": COLORS[1], "in_game": false}
 	playing = false
 	if next_map == "" or not maps().has(next_map):
-		next_map = config.game_scene
+		next_map = config.first_map()
 	players_changed.emit()
 	_announcer().start_announcing()                               # 遊戲中也繼續喊，在大廳的人看得到「遊戲中，下一局加入」
 	return OK
@@ -376,7 +380,7 @@ func _join(address: String) -> Error:
 
 
 func _leave(message: String) -> void:
-	var was_online: bool = is_online()
+	var was_online: bool = _mp().multiplayer_peer is ENetMultiplayerPeer   # 主機斷線時連線已經斷了，is_online() 會是 false：看有沒有開房／加入過
 	_close()
 	left.emit(message)
 	if message != "":
@@ -408,6 +412,7 @@ func _on_peer_disconnected(id: int) -> void:
 	players.erase(id)
 	var had_guest: bool = players.erase(-id)                      # 他的 2P 一起走
 	_loaded.erase(id)
+	_share_loaded()
 	_sync_room.rpc(players, playing, next_map)
 	player_left.emit(id)
 	if had_guest:
@@ -601,36 +606,50 @@ func _event(event_name: String, data: Dictionary, from_id: int) -> void:
 
 
 func _emit_everywhere(node: Node, signal_name: StringName, args: Array) -> void:
-	node.emit_signal.callv([signal_name] + args)
-	if not is_online() or not multiplayer.is_server():
-		return
 	var encoded: Array = []
 	for arg: Variant in args:
 		encoded.append({"__node": str(arg.get_path())} if arg is Node else arg)
+	if is_online() and not multiplayer.is_server():
+		_relay_emit.rpc_id(1, str(node.get_path()), signal_name, encoded)   # 客戶端：交給主機通知大家（自己也會收到）
+		return
+	node.emit_signal.callv([signal_name] + args)
+	if not is_online():
+		return
 	for id: int in _loaded:
 		if id != 1:
 			_remote_emit.rpc_id(id, str(node.get_path()), signal_name, encoded)
 
 
+## 客戶端 → 主機：幫我通知大家（自己的角色在客戶端算，踩到彈跳墊、進傳送門是客戶端先知道）
+@rpc("any_peer", "reliable")
+func _relay_emit(path: String, signal_name: StringName, encoded: Array) -> void:
+	var node: Node = get_node_or_null(path) if multiplayer.is_server() else null
+	if node != null:
+		_emit_everywhere(node, signal_name, _decode(encoded))
+
+
 @rpc("authority", "reliable")
 func _remote_emit(path: String, signal_name: StringName, encoded: Array) -> void:
 	var node: Node = get_node_or_null(path)
-	if node == null:
-		return
+	if node != null:
+		node.emit_signal.callv([signal_name] + _decode(encoded))
+
+
+func _decode(encoded: Array) -> Array:
 	var args: Array = []
 	for arg: Variant in encoded:
 		if arg is Dictionary and (arg as Dictionary).has("__node"):
 			args.append(get_node_or_null(str(arg["__node"])))
 		else:
 			args.append(arg)
-	node.emit_signal.callv([signal_name] + args)
+	return args
 
 
 func _start_game(path: String) -> void:
 	if not multiplayer.is_server():
 		return
 	if path == "":
-		path = next_map if next_map != "" else NetConfig.current().game_scene   # 大廳選的地圖
+		path = next_map if next_map != "" else NetConfig.current().first_map()   # 大廳選的地圖
 	if not is_online():
 		SceneManager.change_scene(path)
 		return
@@ -638,7 +657,7 @@ func _start_game(path: String) -> void:
 	playing = true
 	_loaded.clear()
 	_started_path = ""
-	visibility_changed.emit()
+	_share_loaded()
 	for id: int in players:
 		players[id]["in_game"] = true                             # 在大廳等的人這一局也一起進去
 	_sync_room.rpc(players, playing, next_map)
@@ -654,7 +673,7 @@ func _back_to_lobby() -> void:
 		return
 	playing = false
 	_loaded.clear()
-	visibility_changed.emit()
+	_share_loaded()
 	for id: int in players:
 		players[id]["in_game"] = false
 	_sync_room.rpc(players, playing, next_map)
@@ -684,8 +703,23 @@ func _report_loaded(path: String) -> void:
 
 func _mark_loaded(id: int) -> void:
 	_loaded[id] = true
-	visibility_changed.emit()
+	_share_loaded()
 	_check_all_loaded()
+
+
+## 主機：誰載完關卡了，告訴大家（客戶端傳自己角色的位置時，也只傳給載完的人）
+func _share_loaded() -> void:
+	visibility_changed.emit()
+	if is_online() and multiplayer.is_server():
+		_sync_loaded.rpc(_loaded.keys())
+
+
+@rpc("authority", "reliable")
+func _sync_loaded(ids: Array) -> void:
+	_loaded.clear()
+	for id: int in ids:
+		_loaded[id] = true
+	visibility_changed.emit()
 
 
 ## 這一局的人都載完了：通知大家開始（玩家角色這時才生出來）
@@ -724,6 +758,10 @@ func _unhandled_input(input_event: InputEvent) -> void:
 	if input_event is InputEventKey and (input_event as InputEventKey).pressed and not (input_event as InputEventKey).echo:
 		if (input_event as InputEventKey).keycode == KEY_F9:
 			_overlay().toggle_debug()
+			get_viewport().set_input_as_handled()
+			return
+		if (input_event as InputEventKey).keycode == KEY_F3:
+			_overlay().toggle_stats()
 			get_viewport().set_input_as_handled()
 			return
 	if not is_online() or not input_event.is_action_pressed("pause"):

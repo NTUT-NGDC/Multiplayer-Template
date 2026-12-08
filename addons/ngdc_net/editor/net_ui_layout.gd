@@ -5,8 +5,11 @@ extends RefCounted
 ##
 ## 一個節點可以改的：
 ##   "offsets"（Vector4：左、上、右、下）、"text"、"font_size"、"font_color"、"outline_size"、
-##   "align"（0 左、1 中、2 右）、"visible"、"panel_color"、"border_color"、"radius"
-## 自己加的多一個 "_add"（"text" 或 "panel"）；刪掉存過的加的：{"_delete": true}
+##   "align"（0 左、1 中、2 右）、"visible"、"panel_color"、"border_color"、"radius"、
+##   圖片的 "image"（檔案路徑）、"tint"（染色）、"keep_aspect"（保持比例）
+## 自己加的多一個 "_add"（"text"、"panel"、"image"）；刪掉存過的加的：{"_delete": true}
+## 整體主題放在 ui["_theme"]：{"font"（字型檔，空的＝專案預設）、"font_size"、"font_color"、"outline_size"、
+##   "panel_color"、"border_color"、"radius"}；{"_reset": true} 先回到 net_theme.tres 再改
 
 ## 自己加的節點會帶這個標記（存進場景，下次讀得出來）
 const ADDED: StringName = &"ui_added"
@@ -15,15 +18,25 @@ const ROUND_UI: String = "NetRound/NetRoundUI"
 ## 自己加的東西放在哪個 CanvasLayer 底下
 const ADD_PARENT: String = "HUD"
 const THEME: String = "res://addons/ngdc_net/ui/net_theme.tres"
+## ui 裡放整體主題的 key
+const THEME_KEY: String = "_theme"
+## 這張地圖自己的主題帶這個標記（下次讀關卡認得出來）
+const THEME_MARK: StringName = &"ui_theme"
+## 新加的圖片一開始用哪張
+const DEFAULT_IMAGE: String = "res://icon.svg"
 
 
 ## 把 ui 套到 root（關卡，還沒放進場景樹）
 static func apply(root: Node, ui: Dictionary) -> void:
 	for path: String in ui:
-		if path.begins_with(ROUND_UI + "/"):
+		if path.begins_with(ROUND_UI + "/") or path == THEME_KEY:
 			ensure_round_ui(root)
 			break
+	if ui.has(THEME_KEY):
+		_apply_theme(root, ui[THEME_KEY])
 	for path: String in ui:
+		if path == THEME_KEY:
+			continue
 		var entry: Dictionary = ui[path]
 		var node: Control = root.get_node_or_null(path) as Control
 		if entry.get("_delete", false):
@@ -80,6 +93,14 @@ static func set_props(node: Control, entry: Dictionary) -> void:
 		style.border_color = entry.get("border_color", style.border_color)
 		style.set_corner_radius_all(entry.get("radius", style.corner_radius_top_left))
 		node.add_theme_stylebox_override("panel", style)
+	var picture: TextureRect = node as TextureRect
+	if picture != null:
+		if entry.has("image") and ResourceLoader.exists(entry["image"]):
+			picture.texture = load(entry["image"]) as Texture2D
+		if entry.has("tint"):
+			picture.self_modulate = entry["tint"]
+		if entry.has("keep_aspect"):
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if entry["keep_aspect"] else TextureRect.STRETCH_SCALE
 
 
 ## 現在的樣子（給右邊的欄位用；node 要在場景樹裡才讀得到主題）
@@ -100,6 +121,102 @@ static func props_of(node: Control) -> Dictionary:
 		result["panel_color"] = style.bg_color
 		result["border_color"] = style.border_color
 		result["radius"] = style.corner_radius_top_left
+	if node is TextureRect:
+		var picture: TextureRect = node
+		result["image"] = picture.texture.resource_path if picture.texture != null else ""
+		result["tint"] = picture.self_modulate
+		result["keep_aspect"] = picture.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return result
+
+
+# ---- 整體主題 ----
+
+## 關卡現在用的主題（改過的就是那一份，沒改過＝net_theme.tres）
+static func current_theme(root: Node) -> Theme:
+	for node: Control in _themed(root):
+		if node.theme != null and node.theme.has_meta(THEME_MARK):
+			return node.theme
+	return load(THEME) as Theme
+
+
+## 主題現在的樣子（給右邊的欄位用）
+static func theme_values(theme: Theme) -> Dictionary:
+	var style: StyleBoxFlat = theme.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
+	return {
+		"font": theme.default_font.resource_path if theme.default_font != null else "",
+		"font_size": theme.default_font_size,
+		"font_color": theme.get_color("font_color", "Label"),
+		"outline_size": theme.get_constant("outline_size", "Label"),
+		"panel_color": style.bg_color if style != null else Color.BLACK,
+		"border_color": style.border_color if style != null else Color.WHITE,
+		"radius": style.corner_radius_top_left if style != null else 0,
+	}
+
+
+## 照 values 做一份主題：從 base 複製一份再改
+static func make_theme(base: Theme, values: Dictionary) -> Theme:
+	var theme: Theme = base.duplicate(true) as Theme
+	theme.set_meta(THEME_MARK, true)
+	if values.has("font"):
+		theme.default_font = load(values["font"]) as Font if values["font"] != "" and ResourceLoader.exists(values["font"]) else null
+	if values.has("font_size"):
+		theme.default_font_size = values["font_size"]
+	if values.has("font_color"):
+		theme.set_color("font_color", "Label", values["font_color"])
+	if values.has("outline_size"):
+		theme.set_constant("outline_size", "Label", values["outline_size"])
+	var style: StyleBoxFlat = theme.get_stylebox("panel", "PanelContainer") as StyleBoxFlat
+	if style != null:
+		style.bg_color = values.get("panel_color", style.bg_color)
+		style.border_color = values.get("border_color", style.border_color)
+		style.set_corner_radius_all(values.get("radius", style.corner_radius_top_left))
+	return theme
+
+
+## 專案裡的字型檔、圖片檔（給下拉選單）
+static func font_files() -> PackedStringArray:
+	return _files_in("res://", ["ttf", "otf", "woff", "woff2", "fnt"])
+
+
+static func image_files() -> PackedStringArray:
+	return _files_in("res://", ["png", "jpg", "jpeg", "svg", "webp"])
+
+
+static func _files_in(dir: String, extensions: Array) -> PackedStringArray:
+	var result: PackedStringArray = []
+	for file: String in ResourceLoader.list_directory(dir):
+		if file.begins_with("."):
+			continue
+		var path: String = dir.path_join(file)
+		if file.ends_with("/"):
+			if file != "_dev/":
+				result.append_array(_files_in(path.trim_suffix("/"), extensions))
+		elif extensions.has(file.get_extension().to_lower()):
+			result.append(path)
+	return result
+
+
+static func _apply_theme(root: Node, values: Dictionary) -> void:
+	var base: Theme = load(THEME) as Theme if values.get("_reset", false) else current_theme(root)
+	var theme: Theme = make_theme(base, values)
+	for node: Control in _themed(root):
+		node.theme = theme
+		_make_editable(root, node)
+
+
+## 跟著整體主題換的介面：用 net_theme.tres 或這張地圖主題的，還有 CanvasLayer 底下第一層沒設主題的
+static func _themed(root: Node) -> Array[Control]:
+	var result: Array[Control] = []
+	var base: Theme = load(THEME) as Theme
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		stack.append_array(node.get_children())
+		var control: Control = node as Control
+		if control == null:
+			continue
+		if control.theme == base or (control.theme != null and control.theme.has_meta(THEME_MARK)) or (control.theme == null and control.get_parent() is CanvasLayer):
+			result.append(control)
 	return result
 
 
@@ -124,7 +241,7 @@ static func added_paths(root: Node) -> PackedStringArray:
 
 ## 自己加的：取一個還沒用過的名字（文字1、文字2……）
 static func free_path(root: Node, ui: Dictionary, kind: String) -> String:
-	var base: String = "文字" if kind == "text" else "面板"
+	var base: String = {"text": "文字", "panel": "面板", "image": "圖片"}.get(kind, "面板")
 	var i: int = 1
 	while true:
 		var path: String = "%s/%s%d" % [ADD_PARENT, base, i]
@@ -136,11 +253,13 @@ static func free_path(root: Node, ui: Dictionary, kind: String) -> String:
 
 ## 新加的文字、面板一開始的樣子
 static func new_entry(kind: String, at: Vector2) -> Dictionary:
-	var size: Vector2 = Vector2(240, 48) if kind == "text" else Vector2(320, 160)
+	var size: Vector2 = {"text": Vector2(240, 48), "image": Vector2(128, 128)}.get(kind, Vector2(320, 160))
 	var entry: Dictionary = {"_add": kind, "offsets": Vector4(at.x, at.y, at.x + size.x, at.y + size.y)}
 	if kind == "text":
 		entry["text"] = "新的文字"
 		entry["font_size"] = 24
+	elif kind == "image":
+		entry["image"] = DEFAULT_IMAGE
 	return entry
 
 
@@ -157,11 +276,16 @@ static func _make(root: Node, path: String, kind: String) -> Control:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		node = label
+	elif kind == "image":
+		var picture: TextureRect = TextureRect.new()
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		node = picture
 	else:
 		node = PanelContainer.new()
 	node.name = path.get_file()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	node.theme = load(THEME) as Theme
+	node.theme = current_theme(root)
 	node.set_meta(ADDED, true)
 	parent.add_child(node)
 	node.owner = root

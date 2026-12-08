@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/tests/scripts/host_leave_test.gd" id="1_test"]
+
+[node name="HostLeaveTest" type="Node"]
+script = ExtResource("1_test")

@@ -70,7 +70,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	setup_keys()
 	var sync: MultiplayerSynchronizer = get_node("InputSync") as MultiplayerSynchronizer
-	sync.replication_interval = 1.0 / float(NetConfig.current().sync_rate)
+	sync.replication_interval = 0.0                               # 每幀都送：按鍵早一點到主機（輸入很小，不怕流量）
 	if multiplayer.is_server() and is_multiplayer_authority():
 		# 主機自己的輸入：還沒載完關卡的人（在大廳等下一局）先不要傳，不然他會找不到節點
 		sync.add_visibility_filter(Net.can_see)
