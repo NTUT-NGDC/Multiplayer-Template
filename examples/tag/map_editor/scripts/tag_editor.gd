@@ -17,7 +17,7 @@ var tag: TagMap:
 
 var _door_panel: TagDoorPanel
 var _rule_page: NetSettingsPage
-var _ui_page: NetSettingsPage
+var _ui_page: NetUiPage
 ## 正在拖什麼：{"kind": "door" 或 "spawn", "index", "moved"}（沒在拖＝空的）
 var _dragging: Dictionary = {}
 var _font: Font = ThemeDB.fallback_font
@@ -316,10 +316,18 @@ func _build_pages() -> void:
 	_rule_page.labels = {"mode": "規則", "test_dummies": "單機測試假人"}
 	_rule_page.breaks = ["bomb_count", "runner_speed"]
 	add_page("規則", _rule_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；滑鼠停在名字上看說明")
-	_ui_page = _settings_page("UIPage", TagMap.UI_SETTINGS)
-	_ui_page.titles = {"HUD": "提示（畫面下方）", "NetRound": "計時", "Arena": "顏色"}
+	_ui_page = NetUiPage.new()
+	_ui_page.name = "UIPage"
+	_ui_page.template = TagMap.TEMPLATE
+	_ui_page.items = TagMap.UI_ITEMS
+	_ui_page.map_fields = NetSettingsPage.without(TagMap.UI_SETTINGS, NetUiPage.fields_in(TagMap.UI_ITEMS))
+	_ui_page.titles = {"Arena": "顏色"}
 	_ui_page.labels = {"show_timer": "顯示剩幾秒"}
-	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；字型、底色這些整個遊戲共用的在 addons/ngdc_net/ui/net_theme.tres")
+	_ui_page.level = func() -> Node:
+		var path: String = _path_of(saved_name)
+		return tag.build(path if ResourceLoader.exists(path) else TagMap.TEMPLATE)
+	_ui_page.will_change.connect(remember)
+	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "點畫面上的介面來改；跟關卡一起存")
 
 
 func _settings_page(node_name: String, sections: Dictionary) -> NetSettingsPage:

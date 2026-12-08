@@ -19,7 +19,7 @@ var coop: CoopMap:
 
 var _thing_panel: CoopThingPanel
 var _rule_page: NetSettingsPage
-var _ui_page: NetSettingsPage
+var _ui_page: NetUiPage
 ## 正在拖什麼：{"kind": "thing" 或 "spawn", "index", "moved"}（沒在拖＝空的）
 var _dragging: Dictionary = {}
 ## 新的壓力板用哪一組（最後選到、放的門那一組）
@@ -402,10 +402,18 @@ func _build_pages() -> void:
 	_rule_page.titles = {"Chain": "鏈子（玩家兩兩綁在一起）", "Respawner": "掉下去、被怪碰到", "NetRound": "一局", "CoopRules": "過關", "PlayerSpawner": "測試"}
 	_rule_page.labels = {"enabled": "綁在一起", "test_dummies": "單機測試假人"}
 	add_page("規則", _rule_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；滑鼠停在名字上看說明")
-	_ui_page = _settings_page("UIPage", CoopMap.UI_SETTINGS)
-	_ui_page.titles = {"HUD/Hint": "提示（一開始出現）", "NetRound": "計時", "Ground": "顏色"}
+	_ui_page = NetUiPage.new()
+	_ui_page.name = "UIPage"
+	_ui_page.template = CoopMap.TEMPLATE
+	_ui_page.items = CoopMap.UI_ITEMS
+	_ui_page.map_fields = NetSettingsPage.without(CoopMap.UI_SETTINGS, NetUiPage.fields_in(CoopMap.UI_ITEMS))
+	_ui_page.titles = {"Ground": "顏色"}
 	_ui_page.labels = {"show_timer": "顯示剩幾秒"}
-	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；字型、底色這些整個遊戲共用的在 addons/ngdc_net/ui/net_theme.tres")
+	_ui_page.level = func() -> Node:
+		var path: String = _path_of(saved_name)
+		return coop.build(path if ResourceLoader.exists(path) else CoopMap.TEMPLATE)
+	_ui_page.will_change.connect(remember)
+	add_page("介面", _ui_page, Rect2(64, 48, 1196, 640), "點畫面上的介面來改；跟關卡一起存")
 
 
 func _settings_page(node_name: String, sections: Dictionary) -> NetSettingsPage:

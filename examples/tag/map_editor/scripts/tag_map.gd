@@ -26,6 +26,14 @@ const UI_SETTINGS: Dictionary[String, Array] = {
 	"NetRound": ["show_timer"],
 	"Arena": ["floor_color", "wall_color"],
 }
+## 「介面」頁畫面上可以選、可以拖的介面（見 NetUiPage 的 items）
+const UI_ITEMS: Dictionary = {
+	"HUD/Hint": {"name": "提示（狀態變了才出現）", "hide": true, "fields": {"HUD": ["hint_seconds"]}},
+	"HUD/Fuse": {"name": "炸彈倒數（炸彈模式）", "hide": true, "sample": "炸彈 5"},
+	"NetRound/NetRoundUI/剩幾秒": {"name": "剩幾秒（畫面上方）", "fields": {"NetRound": ["show_timer"]}},
+	"NetRound/NetRoundUI/倒數": {"name": "開始前的倒數「3、2、1」", "hide": true},
+	"NetRound/NetRoundUI/結果": {"name": "結果（一局結束時）", "popup": true},
+}
 ## 門自己的欄位（大小用「直／橫」「長度」改，不在這裡）
 const DOOR_SKIP: Array[String] = ["size"]
 
@@ -40,6 +48,8 @@ var doors: Array[Dictionary] = []
 var spawns: Array[Vector2] = []
 ## 規則：{節點: {欄位: 值}}
 var settings: Dictionary = {}
+## 「介面」頁改的位置、字、顏色（見 NetUiLayout）
+var ui: Dictionary = {}
 
 
 # ---- 編輯器要用的 ----
@@ -50,7 +60,7 @@ func ensure() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"size": size, "walls": walls.duplicate(), "doors": doors.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true)}
+	return {"size": size, "walls": walls.duplicate(), "doors": doors.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true), "ui": ui.duplicate(true)}
 
 
 func restore(state: Dictionary) -> void:
@@ -59,6 +69,7 @@ func restore(state: Dictionary) -> void:
 	doors.assign((state["doors"] as Array).duplicate(true))
 	spawns.assign(state["spawns"])
 	settings = (state["settings"] as Dictionary).duplicate(true)
+	ui = (state["ui"] as Dictionary).duplicate(true)
 	emit_changed()
 
 
@@ -308,6 +319,7 @@ func build(base: String, state: PackedScene.GenEditState = PackedScene.GEN_EDIT_
 		if node != null:
 			for field: String in settings[path]:
 				node.set(field, settings[path][field])
+	NetUiLayout.apply(root, ui)
 	var camera: Camera2D = root.get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
 		camera.position = Vector2(size * CELL) / 2.0                 # 場地比畫面小：放在正中間

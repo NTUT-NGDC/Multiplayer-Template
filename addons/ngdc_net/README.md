@@ -91,10 +91,20 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 
 ### 改介面的樣子
 
-排行榜是真的場景：打開 `score/scoreboard.tscn` 就能拖位置、改字的大小和顏色（「一行」是範本，每個玩家複製一份，裡面的「顏色」「名字」「分數」不要改名字）。
+介面都是真的場景，打開就能拖位置、改字的大小和顏色：
+
+| 介面 | 場景 |
+| --- | --- |
+| 大廳 | `lobby/lobby.tscn`（「一個房間」「一個玩家」是樣本，有幾間房、幾個人就複製幾份） |
+| 倒數、剩幾秒、結果和「再玩一次」 | `round/round_ui.tscn`（想某一關換樣子：複製一份，拉進 NetRound 的「介面場景」） |
+| 跳一行字、「離開房間？」、F9 連線資訊 | `net/net_overlay.tscn` |
+| 排行榜 | `score/scoreboard.tscn`（「一行」是樣本，每個玩家複製一份） |
+| 數值條 | `stat/stat_bar.tscn` |
+
+名字前面有 `%` 的節點程式會用到，不要改名字、不要刪；其他的可以隨便加、隨便改。
 字型、面板底色、字的外框統一在 `ui/net_theme.tres`：改一次，用這個主題的介面一起變。
 提示字：HUD 底下的 Label 掛 `ui/scripts/fade_hint.gd`（FadeHint），一局開始時出現、幾秒後淡掉。
-自己做關卡編輯器的話，「規則」「介面」這種改檢查器數值的頁用 `editor/net_settings_page.gd`（NetSettingsPage），用法寫在檔案最上面。
+自己做關卡編輯器的話：「規則」這種改檢查器數值的頁用 `editor/net_settings_page.gd`（NetSettingsPage）；「介面」頁（看得到畫面、拖拉、改字和顏色、加文字）用 `editor/net_ui_page.gd`（NetUiPage），地圖存改動、做關卡時套上去用 `editor/net_ui_layout.gd`（NetUiLayout）。用法都寫在檔案最上面。
 
 ## 寫程式的話
 

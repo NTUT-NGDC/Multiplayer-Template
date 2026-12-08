@@ -123,9 +123,17 @@ func _test_editor() -> void:
 	editor.undo()
 	_check(map.settings["Chain"]["enabled"] == false, "編輯器：規則也能上一步")
 	rules.set_value("PlayerSpawner", "test_dummies", 1)    # 範例關卡沒有假人，這裡開一個
-	var ui: NetSettingsPage = editor.get("_ui_page")
-	_check(ui.sections.has("HUD/Hint") and not rules.sections.has("Ground"), "編輯器：提示、顏色在「介面」頁，不在「規則」頁")
-	ui.set_value("HUD/Hint", "message", "測試提示")
+	var ui: NetUiPage = editor.get("_ui_page")
+	editor.set_page(2)                                            # 介面
+	await get_tree().process_frame
+	_check(ui.items.has("HUD/Hint") and ui.map_fields.has("Ground") and not rules.sections.has("Ground"), "編輯器：提示、顏色在「介面」頁，不在「規則」頁")
+	ui.select("HUD/Hint")
+	ui.set_setting("HUD/Hint", "message", "測試提示")
+	_check(ui.selected == "HUD/Hint" and (ui._copies["HUD/Hint"] as Label).text == "測試提示", "介面頁：改提示的字，畫面跟著變")
+	ui.set_prop("NetRound/NetRoundUI/結果", "panel_color", Color(0.5, 0.1, 0.1))
+	ui.add_item("text")
+	ui.set_prop("HUD/文字1", "text", "一起加油")
+	editor.set_page(0)
 	_check(editor.start_test(), "編輯器：試玩")
 	var spawner: PlayerSpawner = null
 	for i: int in 30:
@@ -143,6 +151,8 @@ func _test_editor() -> void:
 	var play_level: Node = editor.get("_play")
 	_check(play_level != null and play_level.get_children().filter(func(n: Node) -> bool: return n is CoopGate).size() == 4, "編輯器：試玩用的是改過的地圖（4 道門）")
 	_check(play_level != null and (play_level.get_node("HUD/Hint") as Label).text == "測試提示", "編輯器：介面頁改的提示字，試玩時看得到")
+	var result_panel: PanelContainer = play_level.get_node_or_null("NetRound/NetRoundUI/結果") as PanelContainer if play_level != null else null
+	_check(result_panel != null and (result_panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color == Color(0.5, 0.1, 0.1) and (play_level.get_node("HUD/文字1") as Label).text == "一起加油", "編輯器：試玩看得到改過的結果框、加的文字")
 	editor.stop_test()
 	await get_tree().process_frame
 	_check(not editor.is_testing(), "編輯器：停止試玩")

@@ -46,6 +46,13 @@ const UI_SETTINGS: Dictionary[String, Array] = {
 	"NetRound": ["show_timer"],
 	"Ground": ["sky_color", "ground_color"],
 }
+## 「介面」頁畫面上可以選、可以拖的介面（見 NetUiPage 的 items）
+const UI_ITEMS: Dictionary = {
+	"HUD/Hint": {"name": "提示（一局開始時出現）", "hide": true, "fields": {"HUD/Hint": ["message", "hint_seconds"]}},
+	"NetRound/NetRoundUI/剩幾秒": {"name": "剩幾秒（畫面上方）", "fields": {"NetRound": ["show_timer"]}},
+	"NetRound/NetRoundUI/倒數": {"name": "開始前的倒數「3、2、1」", "hide": true},
+	"NetRound/NetRoundUI/結果": {"name": "結果（一局結束時）", "popup": true},
+}
 
 var map_name: String = "新地圖"
 ## 關卡大小（格數，含左右牆）
@@ -58,6 +65,8 @@ var things: Array[Dictionary] = []
 var spawns: Array[Vector2] = []
 ## 規則：{節點: {欄位: 值}}
 var settings: Dictionary = {}
+## 「介面」頁改的位置、字、顏色（見 NetUiLayout）
+var ui: Dictionary = {}
 
 
 # ---- 編輯器要用的 ----
@@ -68,7 +77,7 @@ func ensure() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"size": size, "walls": walls.duplicate(), "things": things.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true)}
+	return {"size": size, "walls": walls.duplicate(), "things": things.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true), "ui": ui.duplicate(true)}
 
 
 func restore(state: Dictionary) -> void:
@@ -77,6 +86,7 @@ func restore(state: Dictionary) -> void:
 	things.assign((state["things"] as Array).duplicate(true))
 	spawns.assign(state["spawns"])
 	settings = (state["settings"] as Dictionary).duplicate(true)
+	ui = (state["ui"] as Dictionary).duplicate(true)
 	emit_changed()
 
 
@@ -392,6 +402,7 @@ func build(base: String, state: PackedScene.GenEditState = PackedScene.GEN_EDIT_
 		if node != null:
 			for field: String in settings[path]:
 				node.set(field, settings[path][field])
+	NetUiLayout.apply(root, ui)
 	var respawner: Respawner = root.get_node_or_null("Respawner") as Respawner
 	if respawner != null:
 		respawner.fall_y = size.y * CELL + 100.0                  # 掉出關卡下面 100 像素就算掉下去
