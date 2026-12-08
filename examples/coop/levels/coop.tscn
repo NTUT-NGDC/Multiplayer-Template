@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://examples/coop/features/coop_rules/scripts/coop_rules.gd" id="12_rules"]
 [ext_resource type="Script" path="res://examples/coop/features/coop_camera/scripts/coop_camera.gd" id="13_camera"]
 [ext_resource type="Script" path="res://addons/ngdc_net/ui/scripts/fade_hint.gd" id="14_hint"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/score/scoreboard.tscn" id="15_score"]
 
 [node name="Coop" type="Node2D" unique_id=473416145]
 
@@ -111,7 +112,12 @@ goal = NodePath("../Goal")
 net_round = NodePath("../NetRound")
 respawner = NodePath("../Respawner")
 
+[node name="ScoreBoard" parent="." unique_id=902114377 instance=ExtResource("15_score")]
+announce_on_time_up = false
+show_board = false
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=228665058]
+process_callback = 0
 position = Vector2(640, 360)
 script = ExtResource("13_camera")
 

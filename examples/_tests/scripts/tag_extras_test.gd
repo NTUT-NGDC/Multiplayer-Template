@@ -132,7 +132,13 @@ func _host() -> void:
 	_check(p2.role == TagRules.BOMB and p1.role == "", "衝刺撞到：炸彈傳給 2P")
 	_check(_has_event("抓到"), "發出「抓到」事件（bomb＝true）")
 	_check(p1.global_position.x > p2.global_position.x + 20.0 and absf(p2.global_position.x - 418.0) < 15.0, "衝刺穿過人：1P 到了 2P 另一邊，2P 沒被推走")
-	_check(p1.collision_layer == 4 and p2.collision_layer == 4, "衝完恢復：又會互相推開")
+	_check(p1.collision_layer == 4 and p2.collision_layer == 4 and p1.collision_mask & 4 == 0, "衝完恢復：跟人是擠開（不硬撞）")
+	p2.teleport(Vector2(541, 360))                                # 貼著小屋左牆（x 560～576）
+	p1.teleport(Vector2(530, 360))                                # 跟 2P 疊在一起
+	for i: int in 30:
+		await get_tree().physics_frame
+	_check(p2.global_position.x < 545.0 and p1.global_position.x < 525.0, "疊在一起：慢慢分開，貼牆的人不會被擠穿牆（1P x＝%d、2P x＝%d）" % [int(p1.global_position.x), int(p2.global_position.x)])
+	p1.teleport(Vector2(440, 360))
 	await get_tree().create_timer(1.4).timeout                    # 等 1P 冷卻
 	var behind: float = p2.global_position.x
 	await _press(KEY_A)

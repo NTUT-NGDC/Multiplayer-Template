@@ -2,7 +2,8 @@ class_name FrostCaster
 extends Node2D
 ## 寒氣：出局的幽靈按動作鍵（1P 空白鍵、2P 右 Ctrl），在自己的位置放一圈寒氣，
 ## 圈裡還在玩的人會變慢。讓出局的人也有事做。
-## 主機判斷誰按了、誰被打到；每台都會收到事件「寒氣」（by、x、y），畫出藍色的圈。
+## 主機判斷誰按了；每台都會收到事件「寒氣」（by、x、y），畫出藍色的圈。
+## 圈裡的人在操作他的那台變慢（移動是那台算的）。
 ## 放在關卡裡一個就好。變慢是呼叫玩家的 slow(倍率, 秒數)（TagPlayer 有）。
 
 @export_group("寒氣")
@@ -41,15 +42,17 @@ func _physics_process(delta: float) -> void:
 		field[1] = float(field[1]) - delta
 	_fields = _fields.filter(func(field: Array) -> bool: return float(field[1]) > 0.0)
 	queue_redraw()
-	if not Net.is_host() or not NetRound.is_playing(self):
+	if not NetRound.is_playing(self):
 		return
 	for node: Node in get_tree().get_nodes_in_group("players"):
 		var player: NetPlayer = node as NetPlayer
 		if player == null or player.input == null:
 			continue
 		if player.role == caster_role:
-			if player.input.action_pressed() and cooldown_left(player.peer_id) <= 0.0:
+			if Net.is_host() and player.input.action_pressed() and cooldown_left(player.peer_id) <= 0.0:
 				Net.send("寒氣", {"by": player.peer_id, "x": player.global_position.x, "y": player.global_position.y})
+			continue
+		if not player.is_simulated():
 			continue
 		for field: Array in _fields:                              # 站在圈裡就變慢
 			if player.global_position.distance_to(field[0]) <= radius and player.has_method("slow"):

@@ -88,6 +88,21 @@ func _host() -> void:
 	var mover: TopDownMover = runner.get_node("Mover") as TopDownMover
 	_check(mover.speed == (level.get_node("TagRules") as TagRules).it_speed, "變成鬼的人速度變成鬼的速度")
 
+	# 客戶端的角色在他那台算：他按衝刺，主機也知道他在衝；寒氣打到他，他那台變慢
+	var theirs: TagPlayer = spawner_player(level, func(p: NetPlayer) -> bool: return not p.is_simulated()) as TagPlayer
+	theirs.teleport(Vector2(640, 360))
+	var dashes: int = theirs.dash_count
+	var seen_dash: Array[bool] = [false]
+	Net.send("衝刺看看")
+	await _wait(func() -> bool:
+		seen_dash[0] = seen_dash[0] or theirs.is_dashing()
+		return theirs.dash_count > dashes, 4.0)
+	_check(theirs.dash_count > dashes and (seen_dash[0] or theirs.is_dashing()), "客戶端按空白鍵：他那台馬上衝，主機也知道他在衝刺（%d 次）" % (theirs.dash_count - dashes))
+	await get_tree().create_timer(0.4).timeout
+	Net.send("寒氣", {"by": 1, "x": theirs.global_position.x, "y": theirs.global_position.y})
+	await _wait(func() -> bool: return theirs.slowed, 3.0)
+	_check(theirs.slowed, "寒氣打到客戶端的角色：他那台變慢，主機也看到藍圈")
+
 	net_round.time_left = 0.5
 	var ended: Array[String] = [""]
 	net_round.round_ended.connect(func(message: String) -> void: ended[0] = message)
@@ -117,6 +132,18 @@ func _client() -> void:
 	net_round.round_ended.connect(func(message: String) -> void: ended[0] = message)
 	await _wait(func() -> bool: return _has_event("抓到"), 15.0)
 	_check(_has_event("抓到"), "客戶端也收到「抓到」")
+	var mine: TagPlayer = (level.get_node("PlayerSpawner") as PlayerSpawner).get_player(Net.my_id()) as TagPlayer
+	var rules: TagRules = level.get_node("TagRules") as TagRules
+	await _wait(func() -> bool: return _has_event("衝刺看看"), 10.0)
+	var speed: float = rules.it_speed if mine.role == TagRules.IT else rules.runner_speed
+	_check(is_equal_approx((mine.get_node("Mover") as TopDownMover).speed, speed), "主機設的速度同步到客戶端（%s：%d）" % [mine.role if mine.role != "" else "人", int(speed)])
+	Input.action_press(&"move_right")
+	Input.action_press(&"attack")
+	for i: int in 3:
+		await get_tree().physics_frame
+	_check(mine.dash_count > 0 and mine.linear_velocity.x > 600.0, "客戶端按空白鍵：自己馬上衝刺（速度 %d）" % int(mine.linear_velocity.x))
+	Input.action_release(&"attack")
+	Input.action_release(&"move_right")
 	var its: int = 0
 	for child: Node in level.get_node("PlayerSpawner").get_children():
 		if child is NetPlayer and (child as NetPlayer).role == TagRules.IT:
@@ -127,6 +154,14 @@ func _client() -> void:
 	Net.send("客戶端結果", {"passes": _passes, "fails": Array(_fails)})
 	await get_tree().create_timer(0.5).timeout
 	_finish()
+
+
+## 找第一個符合條件的玩家
+func spawner_player(level: Node, condition: Callable) -> NetPlayer:
+	for child: Node in level.get_node("PlayerSpawner").get_children():
+		if child is NetPlayer and condition.call(child):
+			return child
+	return null
 
 
 func _shot(file: String) -> void:

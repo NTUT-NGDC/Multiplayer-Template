@@ -77,7 +77,7 @@ static func _note_of(kind: String) -> String:
 		"checkpoint": return "有人碰到就插起來；之後沒有隊友可以踩時，從這裡復活"
 		"enemy": return "左右走，撞牆或走到邊緣就回頭；碰到的人會死掉等復活"
 		"goal": return "全部的人都進來就過關（需要幾個人填 0＝全部）"
-	return ""
+	return NetGadgets.note(kind)
 
 
 ## 改方向、長度：中心不動
@@ -98,5 +98,7 @@ func _set_value(field: String, value: Variant) -> void:
 	if thing["values"][field] == value:
 		return
 	will_change.emit()
+	var middle: Vector2i = CoopMap.anchor_cell(thing)                # 彈跳板換方向會變直的：點的那一格不動
 	thing["values"][field] = value
+	map.move_thing(thing, middle)
 	map.emit_changed()

@@ -1,7 +1,7 @@
 class_name CoopMap
 extends Resource
 ## 一起過關的關卡在編輯器裡的樣子：從關卡場景（levels/*.tscn）讀出來，改完寫回同一個場景。
-## 只管地形、機關（門、壓力板、重生旗、巡邏怪、終點）、出生點、規則的數值；
+## 只管地形、機關（門、壓力板、重生旗、巡邏怪、終點，還有金幣、彈跳板、傳送門）、出生點、規則的數值；
 ## 其他節點（HUD、自己加的東西）不會動到，所以同一個關卡可以在編輯器和 Godot 裡輪流改。
 
 ## 新關卡從這個場景開始
@@ -15,12 +15,15 @@ const SCENES: Dictionary[String, String] = {
 	"checkpoint": "res://addons/ngdc_net/respawn/checkpoint.tscn",
 	"enemy": "res://addons/ngdc_net/patrol/patrol_enemy.tscn",
 	"goal": "res://examples/coop/features/goal/goal.tscn",
+	"coin": "res://addons/ngdc_net/pickup/pickup.tscn",
+	"bounce": "res://addons/ngdc_net/bounce/bounce_pad.tscn",
+	"portal": "res://addons/ngdc_net/portal/portal.tscn",
 }
 ## 種類 → 中文名字
-const NAMES: Dictionary[String, String] = {"gate": "門", "plate": "壓力板", "checkpoint": "重生旗", "enemy": "巡邏怪", "goal": "終點"}
+const NAMES: Dictionary[String, String] = {"gate": "門", "plate": "壓力板", "checkpoint": "重生旗", "enemy": "巡邏怪", "goal": "終點", "coin": "金幣", "bounce": "彈跳板", "portal": "傳送門"}
 ## 種類 → 節點名字的開頭
-const NODE_NAMES: Dictionary[String, String] = {"gate": "Gate", "plate": "Plate", "checkpoint": "Checkpoint", "enemy": "Enemy", "goal": "Goal"}
-## 右邊面板改的欄位（種類 → 欄位；中文名字讀那個腳本 @export 上面的 ## 註解）
+const NODE_NAMES: Dictionary[String, String] = {"gate": "Gate", "plate": "Plate", "checkpoint": "Checkpoint", "enemy": "Enemy", "goal": "Goal", "coin": "Coin", "bounce": "Bounce", "portal": "Portal"}
+## 右邊面板改的欄位（種類 → 欄位；中文名字讀那個腳本 @export 上面的 ## 註解；金幣、彈跳板、傳送門在 NetGadgets）
 const FIELDS: Dictionary[String, Array] = {
 	"gate": ["group", "need_all", "stay_open"],
 	"plate": ["group", "needed"],
@@ -28,7 +31,7 @@ const FIELDS: Dictionary[String, Array] = {
 	"enemy": ["speed", "start_direction", "turn_at_ledge"],
 	"goal": ["needed"],
 }
-## 占幾格（門用「直／橫」「長度」，不在這裡）
+## 占幾格（門用「直／橫」「長度」，金幣、彈跳板、傳送門問 NetGadgets，不在這裡）
 const FOOTPRINTS: Dictionary[String, Vector2i] = {"plate": Vector2i(4, 1), "checkpoint": Vector2i(2, 6), "enemy": Vector2i(2, 2), "goal": Vector2i(8, 6)}
 ## 「規則」「介面」頁改的：節點 → 欄位（照這個順序）
 const SETTINGS: Dictionary[String, Array] = {
@@ -37,6 +40,7 @@ const SETTINGS: Dictionary[String, Array] = {
 	"NetRound": ["countdown", "duration", "show_timer"],
 	"CoopRules": ["win_message"],
 	"PlayerSpawner": ["test_dummies"],
+	"ScoreBoard": ["show_board", "win_score"],
 	"HUD/Hint": ["message", "hint_seconds"],
 	"Ground": ["sky_color", "ground_color"],
 }
@@ -44,6 +48,7 @@ const SETTINGS: Dictionary[String, Array] = {
 const UI_SETTINGS: Dictionary[String, Array] = {
 	"HUD/Hint": ["message", "hint_seconds"],
 	"NetRound": ["show_timer"],
+	"ScoreBoard": ["show_board"],
 	"Ground": ["sky_color", "ground_color"],
 }
 ## 「介面」頁畫面上可以選、可以拖的介面（見 NetUiPage 的 items）
@@ -52,7 +57,10 @@ const UI_ITEMS: Dictionary = {
 	"NetRound/NetRoundUI/剩幾秒": {"name": "剩幾秒（畫面上方）", "fields": {"NetRound": ["show_timer"]}},
 	"NetRound/NetRoundUI/倒數": {"name": "開始前的倒數「3、2、1」", "hide": true},
 	"NetRound/NetRoundUI/結果": {"name": "結果（一局結束時）", "popup": true},
+	"ScoreBoard/畫面/排行": {"name": "分數排行榜（撿金幣加分）", "fields": {"ScoreBoard": ["show_board"]}},
 }
+## 計分板（預設藏起來；關卡裡沒有的話做關卡時加一個）
+const SCOREBOARD: String = "res://addons/ngdc_net/score/scoreboard.tscn"
 
 var map_name: String = "新地圖"
 ## 關卡大小（格數，含左右牆）
@@ -129,7 +137,7 @@ func problem() -> String:
 			return "出生點 %d 在地形或門上" % (i + 1)
 	if goal() == {}:
 		return "要有終點"
-	return ""
+	return NetGadgets.problem(things)
 
 
 # ---- 地形 ----
@@ -186,6 +194,8 @@ func add_thing(kind: String, cell: Vector2i, vertical: bool = true, length: int 
 static func footprint(thing: Dictionary) -> Vector2i:
 	if thing["kind"] == "gate":
 		return Vector2i(1, thing["length"]) if thing["vertical"] else Vector2i(thing["length"], 1)
+	if NetGadgets.has(thing["kind"]):
+		return NetGadgets.footprint(thing["kind"], thing["values"])
 	return FOOTPRINTS[thing["kind"]]
 
 
@@ -278,6 +288,8 @@ static func defaults() -> Dictionary:
 
 
 static func thing_defaults(kind: String) -> Dictionary:
+	if NetGadgets.has(kind):
+		return NetGadgets.defaults(kind)
 	if not _thing_defaults.has(kind):
 		var node: Node = (load(SCENES[kind]) as PackedScene).instantiate()
 		_thing_defaults[kind] = values_of(kind, node)
@@ -287,6 +299,8 @@ static func thing_defaults(kind: String) -> Dictionary:
 
 ## 機關的欄位（給面板用）
 static func thing_fields(kind: String) -> Array[Dictionary]:
+	if NetGadgets.has(kind):
+		return NetGadgets.fields(kind)
 	if FIELDS[kind].is_empty():
 		return []
 	var node: Node = (load(SCENES[kind]) as PackedScene).instantiate()
@@ -296,6 +310,8 @@ static func thing_fields(kind: String) -> Array[Dictionary]:
 
 
 static func values_of(kind: String, node: Node) -> Dictionary:
+	if NetGadgets.has(kind):
+		return NetGadgets.values_of(kind, node)
 	var values: Dictionary = {}
 	for field: String in FIELDS[kind]:
 		values[field] = node.get(field)
@@ -360,7 +376,8 @@ func _read(root: Node) -> void:
 	for child: Node in spawner.get_children():
 		if child is Marker2D:
 			spawns.append(spawner.position + (child as Marker2D).position)
-	settings = _settings_of(root)
+	settings = defaults()                                         # 舊的關卡沒有的節點（計分板）用預設的
+	settings.merge(_settings_of(root), true)
 
 
 ## 做出關卡（不放進場景樹）。base＝從哪個場景改（其他節點照它的）
@@ -394,9 +411,18 @@ func build(base: String, state: PackedScene.GenEditState = PackedScene.GEN_EDIT_
 		node.position = rect.get_center()
 		if thing["kind"] == "gate":
 			node.set("size", rect.size)
-		for field: String in thing["values"]:
-			node.set(field, thing["values"][field])
+		if NetGadgets.has(thing["kind"]):
+			NetGadgets.apply(node, thing["kind"], thing["values"], rect)
+		else:
+			for field: String in thing["values"]:
+				node.set(field, thing["values"][field])
 	_write_spawns(root)
+	if root.get_node_or_null("ScoreBoard") == null:
+		var board: Node = (load(SCOREBOARD) as PackedScene).instantiate(_part(state))
+		board.set("show_board", false)
+		board.set("announce_on_time_up", false)
+		root.add_child(board)
+		board.owner = root
 	for path: String in settings:
 		var node: Node = root.get_node_or_null(path)
 		if node != null:

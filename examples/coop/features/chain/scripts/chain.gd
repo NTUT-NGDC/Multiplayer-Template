@@ -1,7 +1,7 @@
 class_name CoopChain
 extends Node2D
 ## 鏈子：玩家照順序兩兩綁在一起（1P＋2P、3P＋4P；單數的話最後一個跟前一組綁）。
-## 離太遠，主機把兩個人往中間拉；每台畫一條線。等復活的人不拉。
+## 離太遠，兩個人往中間拉（每台拉自己算的那個人，兩邊拉的一樣）；每台畫一條線。等復活的人不拉。
 ## 綁在一起的人互相設成 meta「partner」，Respawner 選「隊友頭上」時會先找他。
 
 ## 要不要綁（關掉就是一般的合作）
@@ -43,15 +43,13 @@ static func _rank(order: Array[int], id: int) -> int:
 
 func _physics_process(delta: float) -> void:
 	queue_redraw()
-	if not Net.is_host():
-		return
 	for pair: Array in pairs():
 		var a: NetPlayer = pair[0]
 		var b: NetPlayer = pair[1]
 		a.set_meta(&"partner", b)
 		if not b.has_meta(&"partner") or b.get_meta(&"partner") == null:
 			b.set_meta(&"partner", a)
-		if not a.visible or not b.visible or a.freeze or b.freeze:   # 等復活的人不拉
+		if not a.visible or not b.visible or a.is_held() or b.is_held():   # 等復活的人不拉
 			continue
 		var offset: Vector2 = b.global_position - a.global_position
 		var distance: float = offset.length()
@@ -59,12 +57,11 @@ func _physics_process(delta: float) -> void:
 			continue
 		var direction: Vector2 = offset / distance
 		var pull: Vector2 = direction * (distance - length) * stiffness * delta * 10.0
-		var apart: float = (b.linear_velocity - a.linear_velocity).dot(direction)
-		if apart > 0.0:                                           # 還在往外跑：兩個人都把往外的速度扣掉一半
-			a.linear_velocity += direction * apart * 0.5
-			b.linear_velocity -= direction * apart * 0.5
-		a.linear_velocity += pull
-		b.linear_velocity -= pull
+		var apart: float = maxf((b.moving_velocity() - a.moving_velocity()).dot(direction), 0.0)
+		if a.is_simulated():                                      # 還在往外跑：兩個人都把往外的速度扣掉一半
+			a.linear_velocity += direction * apart * 0.5 + pull
+		if b.is_simulated():
+			b.linear_velocity -= direction * apart * 0.5 + pull
 
 
 func _draw() -> void:

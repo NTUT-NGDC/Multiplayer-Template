@@ -1,7 +1,7 @@
 class_name TagMap
 extends Resource
 ## 鬼抓人關卡在編輯器裡的樣子：從關卡場景（levels/*.tscn）讀出來，改完寫回同一個場景。
-## 只管場地（外牆、障礙物、顏色）、門、出生點、規則的數值；其他節點（HUD、自己加的東西）不會動到，
+## 只管場地（外牆、障礙物、顏色）、門、彈跳板和傳送門、出生點、規則的數值；其他節點（HUD、自己加的東西）不會動到，
 ## 所以同一個關卡可以在編輯器和 Godot 裡輪流改。
 
 ## 新關卡從這個場景開始
@@ -44,6 +44,8 @@ var size: Vector2i = Vector2i(80, 45)
 var walls: Dictionary[Vector2i, bool] = {}
 ## 門：{"name", "cell"（左上角那一格）, "vertical", "length"（幾格長）, "values": {欄位: 值}}
 var doors: Array[Dictionary] = []
+## 彈跳板、傳送門（見 NetGadgets）：{"kind", "name", "cell"（左上角那一格）, "values": {欄位: 值}}
+var things: Array[Dictionary] = []
 ## 出生點（關卡裡的像素位置），照順序用
 var spawns: Array[Vector2] = []
 ## 規則：{節點: {欄位: 值}}
@@ -60,13 +62,14 @@ func ensure() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"size": size, "walls": walls.duplicate(), "doors": doors.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true), "ui": ui.duplicate(true)}
+	return {"size": size, "walls": walls.duplicate(), "doors": doors.duplicate(true), "things": things.duplicate(true), "spawns": spawns.duplicate(), "settings": settings.duplicate(true), "ui": ui.duplicate(true)}
 
 
 func restore(state: Dictionary) -> void:
 	size = state["size"]
 	walls.assign(state["walls"])
 	doors.assign((state["doors"] as Array).duplicate(true))
+	things.assign((state["things"] as Array).duplicate(true))
 	spawns.assign(state["spawns"])
 	settings = (state["settings"] as Dictionary).duplicate(true)
 	ui = (state["ui"] as Dictionary).duplicate(true)
@@ -79,6 +82,7 @@ func resize(to: Vector2i) -> void:
 		if not is_inside(cell):
 			walls.erase(cell)
 	doors = doors.filter(func(door: Dictionary) -> bool: return door_cells(door).all(is_inside))
+	things = things.filter(func(thing: Dictionary) -> bool: return thing_cells(thing).all(is_inside))
 	spawns = spawns.filter(func(at: Vector2) -> bool: return is_inside(cell_of(at)))
 	emit_changed()
 
@@ -107,7 +111,7 @@ func problem() -> String:
 	for i: int in spawns.size():
 		if is_wall(cell_of(spawns[i])) or door_at(cell_of(spawns[i])) >= 0:
 			return "出生點 %d 在牆或門上" % (i + 1)
-	return ""
+	return NetGadgets.problem(things)
 
 
 # ---- 牆 ----
@@ -189,8 +193,54 @@ func door_at(cell: Vector2i) -> int:
 	return -1
 
 
+# ---- 彈跳板、傳送門 ----
+
+## 放一個新的（cell＝正中間那一格）
+func add_thing(kind: String, cell: Vector2i) -> int:
+	var thing: Dictionary = {"kind": kind, "name": _free_name(NetGadgets.NODE_NAMES[kind]), "cell": Vector2i.ZERO, "values": NetGadgets.defaults(kind)}
+	if kind == "portal":
+		thing["values"]["group"] = NetGadgets.free_portal_group(things)
+	move_thing(thing, cell)
+	things.append(thing)
+	return things.size() - 1
+
+
+## 正中間那一格
+static func anchor_cell(thing: Dictionary) -> Vector2i:
+	var cells: Vector2i = NetGadgets.footprint(thing["kind"], thing["values"])
+	@warning_ignore("integer_division")
+	return thing["cell"] + Vector2i(cells.x / 2, cells.y / 2)
+
+
+func move_thing(thing: Dictionary, cell: Vector2i) -> void:
+	var cells: Vector2i = NetGadgets.footprint(thing["kind"], thing["values"])
+	@warning_ignore("integer_division")
+	thing["cell"] = cell - Vector2i(cells.x / 2, cells.y / 2)
+
+
+static func thing_cells(thing: Dictionary) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var cells: Vector2i = NetGadgets.footprint(thing["kind"], thing["values"])
+	for x: int in cells.x:
+		for y: int in cells.y:
+			result.append(thing["cell"] + Vector2i(x, y))
+	return result
+
+
+static func thing_rect(thing: Dictionary) -> Rect2:
+	return Rect2(Vector2(thing["cell"] * CELL), Vector2(NetGadgets.footprint(thing["kind"], thing["values"]) * CELL))
+
+
+## 這一格是第幾個（疊在一起時選最後放的；沒有＝-1）
+func thing_at(cell: Vector2i) -> int:
+	for i: int in range(things.size() - 1, -1, -1):
+		if thing_cells(things[i]).has(cell):
+			return i
+	return -1
+
+
 func _free_name(base: String) -> String:
-	var used: Array = doors.map(func(door: Dictionary) -> String: return door["name"])
+	var used: Array = doors.map(func(door: Dictionary) -> String: return door["name"]) + things.map(func(thing: Dictionary) -> String: return thing["name"])
 	var number: int = 1
 	while used.has("%s%d" % [base, number]):
 		number += 1
@@ -278,6 +328,14 @@ func _read(root: Node) -> void:
 		var length: int = maxi(roundi(maxf(node.size.x, node.size.y) / CELL), 1)
 		var top_left: Vector2 = node.position - node.size / 2.0
 		doors.append({"name": String(node.name), "cell": Vector2i((top_left / CELL).round()), "vertical": vertical, "length": length, "values": door_values_of(node)})
+	for child: Node in root.get_children():
+		var kind: String = NetGadgets.kind_of(child)
+		if kind == "":
+			continue
+		var thing: Dictionary = {"kind": kind, "name": String(child.name), "cell": Vector2i.ZERO, "values": NetGadgets.values_of(kind, child)}
+		var cells: Vector2i = NetGadgets.footprint(kind, thing["values"])
+		thing["cell"] = Vector2i((((child as Node2D).position - Vector2(cells * CELL) / 2.0) / CELL).round())
+		things.append(thing)
 	var spawner: PlayerSpawner = root.get_node("PlayerSpawner")
 	for child: Node in spawner.get_children():
 		if child is Marker2D:
@@ -313,6 +371,7 @@ func build(base: String, state: PackedScene.GenEditState = PackedScene.GEN_EDIT_
 		node.size = rect.size
 		for field: String in door["values"]:
 			node.set(field, door["values"][field])
+	_build_things(root, arena, state)
 	_write_spawns(root)
 	for path: String in settings:
 		var node: Node = root.get_node_or_null(path)
@@ -324,6 +383,33 @@ func build(base: String, state: PackedScene.GenEditState = PackedScene.GEN_EDIT_
 	if camera != null:
 		camera.position = Vector2(size * CELL) / 2.0                 # 場地比畫面小：放在正中間
 	return root
+
+
+func _build_things(root: Node, arena: Node, state: PackedScene.GenEditState) -> void:
+	var wanted: Dictionary = {}
+	for thing: Dictionary in things:
+		wanted[thing["name"]] = thing
+	for child: Node in root.get_children():
+		if NetGadgets.kind_of(child) != "" and not wanted.has(String(child.name)):
+			root.remove_child(child)
+			child.free()
+	var after: int = arena.get_index()                            # 新的照順序放在場地後面（存了再讀順序一樣）
+	for thing: Dictionary in things:
+		var node: Node2D = root.get_node_or_null(String(thing["name"])) as Node2D
+		if node != null and NetGadgets.kind_of(node) != thing["kind"]:
+			root.remove_child(node)
+			node.free()
+			node = null
+		if node == null:
+			node = (load(NetGadgets.SCENES[thing["kind"]]) as PackedScene).instantiate(_part(state)) as Node2D
+			root.add_child(node)
+			node.name = thing["name"]
+			node.owner = root
+			root.move_child(node, after + 1)
+		after = node.get_index()
+		var rect: Rect2 = thing_rect(thing)
+		node.position = rect.get_center()
+		NetGadgets.apply(node, thing["kind"], thing["values"], rect)
 
 
 func _write_spawns(root: Node) -> void:

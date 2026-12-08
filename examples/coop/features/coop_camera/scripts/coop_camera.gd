@@ -19,7 +19,7 @@ func _ready() -> void:
 	make_current()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:                      # 跟角色一樣在物理幀動（物理插值會補中間，畫面才順）
 	var box: Rect2 = Rect2()
 	var found: bool = false
 	for node: Node in get_tree().get_nodes_in_group("players"):
@@ -43,6 +43,8 @@ func _process(delta: float) -> void:
 		if area.size.y <= half.y * 2.0:
 			target.y = area.get_center().y
 	var weight: float = 1.0 if _first else 1.0 - exp(-smoothing * delta)
-	_first = false
 	zoom = zoom.lerp(Vector2(fit, fit), weight)
 	global_position = global_position.lerp(target, weight)
+	if _first:
+		reset_physics_interpolation()                             # 一開始直接在大家中間，不要滑過來
+	_first = false

@@ -74,6 +74,7 @@ spawner = NodePath("../PlayerSpawner")
 net_round = NodePath("../NetRound")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1774843858]
+process_callback = 0
 position = Vector2(640, 360)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=182835375 node_paths=PackedStringArray("rules", "frost")]

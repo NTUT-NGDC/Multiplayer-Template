@@ -4,11 +4,11 @@ extends LevelEditor
 ## 手動加在關卡裡的其他節點不會不見，可以跟 Godot 輪流改。
 ## 「▶ 試玩」是單機（有 1 個測試假人，按 2P 的鍵加第二個人）；「開房時用這張」＝大廳按開始進這一關（2～4 人）。
 
-enum Tool { GROUND, SELECT, SPAWN, GOAL, CHECKPOINT, PLATE, GATE_V, GATE_H, ENEMY }
+enum Tool { GROUND, SELECT, SPAWN, GOAL, CHECKPOINT, PLATE, GATE_V, GATE_H, ENEMY, COIN, BOUNCE, PORTAL }
 enum Page { MAP, RULES, UI }
 
 ## 工具 → 放的機關
-const TOOL_KINDS: Dictionary[int, String] = {Tool.GOAL: "goal", Tool.CHECKPOINT: "checkpoint", Tool.PLATE: "plate", Tool.GATE_V: "gate", Tool.GATE_H: "gate", Tool.ENEMY: "enemy"}
+const TOOL_KINDS: Dictionary[int, String] = {Tool.GOAL: "goal", Tool.CHECKPOINT: "checkpoint", Tool.PLATE: "plate", Tool.GATE_V: "gate", Tool.GATE_H: "gate", Tool.ENEMY: "enemy", Tool.COIN: "coin", Tool.BOUNCE: "bounce", Tool.PORTAL: "portal"}
 ## 最多幾個出生點（這個範例 2～4 人）
 const MAX_SPAWNS: int = 4
 ## 地圖頁右邊的面板
@@ -49,6 +49,9 @@ func _setup() -> void:
 	add_tool("直的門")
 	add_tool("橫的門")
 	add_tool("巡邏怪")
+	add_tool("金幣")
+	add_tool("彈跳板")
+	add_tool("傳送門")
 	tool = Tool.GROUND
 	shape = Shape.RECT
 
@@ -161,6 +164,10 @@ func place(cell: Vector2i) -> bool:
 		Tool.PLATE:
 			thing["values"]["group"] = _group
 			say("放了第 %d 組的壓力板；右邊可以改組" % _group)
+		Tool.PORTAL:
+			thing["values"]["group"] = NetGadgets.free_portal_group(coop.things.filter(func(other: Dictionary) -> bool: return other != thing))
+			var pair: int = coop.things.filter(func(other: Dictionary) -> bool: return other["kind"] == "portal" and other["values"]["group"] == thing["values"]["group"]).size()
+			say("放了第 %d 組的傳送門%s" % [thing["values"]["group"], "，跟另一個接起來了" if pair == 2 else "；再放一個就會接起來"])
 		_:
 			say("放了一個%s" % CoopMap.NAMES[thing["kind"]])
 	_select(index)
@@ -278,6 +285,7 @@ func _draw_map(canvas: Node2D) -> void:
 		canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 3)), ground_color.lightened(0.3))
 	canvas.draw_line(Vector2(0, area.size.y), Vector2(area.size.x, area.size.y), Color(1, 0.4, 0.3, 0.6), 2.0)   # 掉出這條線就死
 	_draw_links(canvas)
+	NetGadgets.draw_links(canvas, coop.things, CoopMap.thing_rect)
 	for i: int in coop.things.size():
 		_draw_thing(canvas, coop.things[i], i == _thing_panel.index and page == Page.MAP)
 	for i: int in coop.spawns.size():
@@ -327,6 +335,8 @@ func _draw_thing(canvas: Node2D, thing: Dictionary, selected: bool) -> void:
 			canvas.draw_rect(rect, Color(1, 0.85, 0.3, 0.25))
 			canvas.draw_rect(rect, Color(1, 0.85, 0.3), false, 2.0)
 			_text(canvas, rect.get_center() + Vector2(0, 5), "終點", Color(1, 0.85, 0.3))
+		_:
+			NetGadgets.draw(canvas, thing, rect, _font)
 	if selected:
 		canvas.draw_rect(rect.grow(2), Color.WHITE, false, 2.0)
 
@@ -357,7 +367,7 @@ func _before_test() -> void:
 ## 開房時（大廳按「開始」）進哪一關；這個範例 2～4 人
 ## 開房時用的那張不給刪（不然大廳按開始會找不到關卡）
 func _can_delete_map(path: String) -> String:
-	if path == NetConfig.current().game_scene:
+	if path == NetConfig.current().first_map():
 		return "開房時用這張；先讀另一張按「開房時用這張」，再回來刪"
 	return ""
 
@@ -368,7 +378,7 @@ func use_for_hosting() -> void:
 		say("先存檔，才能設成開房時用的")
 		return
 	var config: NetConfig = NetConfig.current()
-	config.game_scene = path
+	config.put_first(path)                                        # 排第一張（大廳預設選它），清單裡其他的留著
 	config.maps_dir = maps_dir                                    # 大廳可以選這個資料夾裡的其他地圖
 	config.min_players = 2
 	config.max_players = MAX_SPAWNS
@@ -391,7 +401,7 @@ func _build_rows() -> void:
 
 
 func _build_pages() -> void:
-	add_page("地圖", null, Rect2(), "地形：左鍵畫、右鍵擦｜機關、出生點：左鍵放、右鍵拿掉、拖著移動｜點機關在右邊改數值｜移動畫面：WASD、按住中鍵拖曳；Ctrl＋滾輪縮放")
+	add_page("地圖", null, Rect2(), "地形：左鍵畫、右鍵擦｜機關、金幣、出生點：左鍵放、右鍵拿掉、拖著移動｜點機關在右邊改數值｜移動畫面：WASD、按住中鍵拖曳；Ctrl＋滾輪縮放")
 	_thing_panel = CoopThingPanel.new()
 	_thing_panel.name = "ThingPanel"
 	_thing_panel.will_change.connect(remember)
@@ -399,7 +409,7 @@ func _build_pages() -> void:
 	add_panel(_thing_panel, PANEL_AREA, _map_tools)
 	_thing_panel.visible = false
 	_rule_page = _settings_page("RulePage", NetSettingsPage.without(CoopMap.SETTINGS, CoopMap.UI_SETTINGS))
-	_rule_page.titles = {"Chain": "鏈子（玩家兩兩綁在一起）", "Respawner": "掉下去、被怪碰到", "NetRound": "一局", "CoopRules": "過關", "PlayerSpawner": "測試"}
+	_rule_page.titles = {"Chain": "鏈子（玩家兩兩綁在一起）", "Respawner": "掉下去、被怪碰到", "NetRound": "一局", "CoopRules": "過關", "PlayerSpawner": "測試", "ScoreBoard": "分數（撿金幣加分；排行榜在介面頁打開）"}
 	_rule_page.labels = {"enabled": "綁在一起", "test_dummies": "單機測試假人"}
 	add_page("規則", _rule_page, Rect2(64, 48, 1196, 640), "跟關卡一起存；滑鼠停在名字上看說明")
 	_ui_page = NetUiPage.new()
@@ -408,7 +418,7 @@ func _build_pages() -> void:
 	_ui_page.items = CoopMap.UI_ITEMS
 	_ui_page.map_fields = NetSettingsPage.without(CoopMap.UI_SETTINGS, NetUiPage.fields_in(CoopMap.UI_ITEMS))
 	_ui_page.titles = {"Ground": "顏色"}
-	_ui_page.labels = {"show_timer": "顯示剩幾秒"}
+	_ui_page.labels = {"show_timer": "顯示剩幾秒", "show_board": "顯示排行榜"}
 	_ui_page.level = func() -> Node:
 		var path: String = _path_of(saved_name)
 		return coop.build(path if ResourceLoader.exists(path) else CoopMap.TEMPLATE)
@@ -428,4 +438,4 @@ func _settings_page(node_name: String, sections: Dictionary) -> NetSettingsPage:
 ## 存的就是關卡，不用「做成關卡」；換成「開房時用這張」
 func _build_top(row: Control) -> void:
 	row.add_child(VSeparator.new())
-	add_button(row, "開房時用這張", use_for_hosting).tooltip_text = "大廳按「開始」之後進這一關（改 net_config.tres，人數 2～4）"
+	add_button(row, "開房時用這張", use_for_hosting).tooltip_text = "大廳預設選這一張（排到 net_config.tres「地圖」的第一張，人數 2～4）"

@@ -1,10 +1,10 @@
 class_name TagPlayer
 extends NetPlayer
 ## 鬼抓人的玩家：一般連線玩家，多了：
-##   衝刺：按動作鍵（1P 空白鍵、2P 右 Ctrl）往移動方向衝一小段，有冷卻（主機算）；衝刺時穿過人，牆和門還是會擋
+##   衝刺：按動作鍵（1P 空白鍵、2P 右 Ctrl）往移動方向衝一小段，有冷卻（操作的那台算，馬上衝）；衝刺時穿過人（平常跟人是擠開），牆和門還是會擋
 ##   鬼：頭上兩隻紅角；拿炸彈：頭上一顆炸彈
 ##   出局（role＝"出局"）：變半透明幽靈，穿過人、牆、門（但飄不出場地）；只有同樣出局的人看得到
-##   變慢：寒氣打到時（slow()），主機把速度打折
+##   變慢：寒氣打到時（slow()），速度打折（操作的那台算）
 
 @export_group("衝刺")
 ## 衝刺時多快（像素／秒）
@@ -14,14 +14,14 @@ extends NetPlayer
 ## 衝完要等幾秒才能再衝
 @export_range(0.1, 10.0, 0.1, "suffix:秒") var dash_cooldown: float = 2.0
 
-## 平常跑多快（規則設定；變慢、出局都從這個算）
+## 平常跑多快（主機的規則設定，每台同步；變慢、出局都從這個算）
 var move_speed: float = 240.0:
 	set(value):
 		move_speed = value
 		_apply_speed()
 ## 現在的衝刺冷卻（拿炸彈的人比較短；主機設定，每台同步，畫冷卻條用）
 var dash_cd: float = 2.0
-## 衝了幾次（主機加，每台同步；變了就畫殘影、冷卻條重新算）
+## 衝了幾次（操作的那台加，每台同步；變了就畫殘影、冷卻條重新算，主機也知道他在衝刺）
 var dash_count: int = 0:
 	set(value):
 		if dash_count == value:
@@ -29,7 +29,8 @@ var dash_count: int = 0:
 		dash_count = value
 		_cd_left = dash_cd
 		_trail = 0.25
-## 正在變慢（主機設定，每台同步，畫藍圈用）
+		_dash_left = dash_time
+## 正在變慢（操作的那台設定，每台同步，畫藍圈用）
 var slowed: bool = false:
 	set(value):
 		slowed = value
@@ -47,11 +48,17 @@ var _burst: float = 0.0
 
 
 func _init() -> void:
-	var sync: NetSync = NetSync.new()                             # 衝刺、變慢每台同步（位置和 role 由原本的 NetSync 傳；用程式加，不怕編輯器存檔時弄丟設定）
+	var sync: NetSync = NetSync.new()                             # 主機設定的：冷卻、速度（role 由原本的 NetSync 傳；用程式加，不怕編輯器存檔時弄丟設定）
 	sync.name = "TagSync"
 	sync.every_frame = []
-	sync.on_change = ["dash_count", "dash_cd", "slowed"]
+	sync.on_change = ["dash_cd", "move_speed"]
 	add_child(sync)
+	var mine: NetSync = NetSync.new()                             # 操作的那台算的：衝刺、變慢
+	mine.name = "TagMoveSync"
+	mine.every_frame = []
+	mine.on_change = ["dash_count", "slowed"]
+	mine.by_controller = true
+	add_child(mine)
 
 
 func _ready() -> void:
@@ -70,34 +77,37 @@ func is_out() -> bool:
 	return role == OUT
 
 
-## 主機用：變慢。factor 0.5＝速度剩一半，持續 seconds 秒
+## 變慢（操作的那台呼叫）。factor 0.5＝速度剩一半，持續 seconds 秒
 func slow(factor: float, seconds: float) -> void:
 	_slow_factor = minf(_slow_factor if _slow_left > 0.0 else 1.0, factor)
 	_slow_left = maxf(_slow_left, seconds)
 
 
 func _physics_process(delta: float) -> void:
-	if not Net.is_host() or input == null:
-		return
+	_dash_left -= delta                                             # 別台的角色：dash_count 變了就知道在衝刺
+	if is_simulated() and input != null:
+		_move(delta)
+	_update_collision()
+
+
+## 操作的那台：方向、變慢、衝刺、幽靈不出場地
+func _move(delta: float) -> void:
 	if input.move != Vector2.ZERO:
 		_facing = input.move.normalized()
 	_slow_left -= delta
 	slowed = _slow_left > 0.0 and not is_out()
 	_apply_speed()
 	_cd_left -= delta
-	_dash_left -= delta
 	if not is_out() and input.action_pressed() and _cd_left <= 0.0 and NetRound.is_playing(self):
-		_dash_left = dash_time
-		dash_count += 1                                             # 每台都會收到，畫殘影
+		dash_count += 1                                             # 每台都會收到，畫殘影（也會設 _dash_left）
 	if _dash_left > 0.0:
 		linear_velocity = _facing * dash_speed * (_slow_factor if slowed else 1.0)
-	_update_collision()
 	if is_out():
 		_stay_in_arena()
 
 
 func _process(delta: float) -> void:
-	if not Net.is_host():
+	if not is_simulated():
 		_cd_left -= delta
 	_trail = maxf(_trail - delta, 0.0)
 	_burst = maxf(_burst - delta, 0.0)
@@ -126,16 +136,15 @@ func _on_role_changed(new_role: String) -> void:
 	_update_collision()
 
 
-## 正在衝刺：穿過人（人也撞不到它），牆和門還是擋得住。幽靈：什麼都穿過
+## 平常：撞牆和門，跟人是「擠開」（NetPlayer 的設定）。衝刺：連擠開都沒有，直接穿過人。幽靈：什麼都穿過
 func _update_collision() -> void:
 	var layer: int = 4
-	var mask: int = 5
+	var mask: int = 1
 	if is_out():
 		layer = 0
 		mask = 0
 	elif _dash_left > 0.0:
 		layer = 0
-		mask = 1
 	if collision_layer != layer or collision_mask != mask:
 		collision_layer = layer
 		collision_mask = mask
@@ -163,7 +172,7 @@ func _stay_in_arena() -> void:
 
 func _draw() -> void:
 	if _trail > 0.0 and not is_out():                               # 衝刺殘影
-		var back: Vector2 = -linear_velocity.normalized() * radius
+		var back: Vector2 = -moving_velocity().normalized() * radius
 		for i: int in 3:
 			draw_circle(back * (i + 1) * 0.8, radius * (0.8 - i * 0.2), Color(color, _trail * (1.2 - i * 0.35)))
 	super._draw()
