@@ -456,6 +456,7 @@ func _add_trait(trait_path: String) -> void:
 	box.tooltip_text = sample.call("description") if sample.has_method("description") else ""
 	box.custom_minimum_size = Vector2(100, 0)
 	box.button_pressed = on
+	LevelEditorStyle.paint_check(box)
 	box.disabled = is_locked()
 	box.focus_mode = Control.FOCUS_NONE
 	box.toggled.connect(func(pressed: bool) -> void:

@@ -14,6 +14,11 @@ const DANGER: Color = Color("b5403a")
 const SELECTED: Color = Color("5aa9ff")
 ## 沒選的分頁、工具
 const PLAIN: Color = Color("2d2d2d")
+## 勾選框的外框（沒勾的時候也看得到框）
+const CHECK_BORDER: Color = Color("9aa0a8")
+
+## 勾選框的圖：{"unchecked", "checked"}（做一次就好）
+static var _check_icons: Dictionary = {}
 
 
 ## 整顆按鈕上色
@@ -52,6 +57,35 @@ static func paint_save(button: Button, unsaved: bool) -> void:
 	button.text = text
 	button.custom_minimum_size = Vector2(72, 0)                   # 多了＊也不會變寬，旁邊的按鈕不會跳
 	paint(button, UNSAVED if unsaved else SAVE)
+
+
+## 勾選框：框有淺灰色外框（預設的沒勾時是深灰色，放在深色面板上看不到）；勾起來是藍底白勾
+static func paint_check(box: CheckBox) -> void:
+	if _check_icons.is_empty():
+		_check_icons["unchecked"] = _check_icon(false)
+		_check_icons["checked"] = _check_icon(true)
+	for state: String in ["unchecked", "unchecked_disabled"]:
+		box.add_theme_icon_override(state, _check_icons["unchecked"])
+	for state: String in ["checked", "checked_disabled"]:
+		box.add_theme_icon_override(state, _check_icons["checked"])
+
+
+static func _check_icon(on: bool) -> ImageTexture:
+	const SIZE: int = 18
+	var image: Image = Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	image.fill(SELECTED.darkened(0.15) if on else Color(0.12, 0.12, 0.14))
+	var border: Color = SELECTED if on else CHECK_BORDER
+	for i: int in SIZE:
+		for edge: Vector2i in [Vector2i(i, 0), Vector2i(i, 1), Vector2i(i, SIZE - 1), Vector2i(i, SIZE - 2), Vector2i(0, i), Vector2i(1, i), Vector2i(SIZE - 1, i), Vector2i(SIZE - 2, i)]:
+			image.set_pixelv(edge, border)
+	if on:                                                        # 白色的勾：左下短斜線＋右上長斜線
+		for t: int in 5:
+			for w: int in 2:
+				image.set_pixel(4 + t, 8 + t + w, Color.WHITE)
+		for t: int in 7:
+			for w: int in 2:
+				image.set_pixel(8 + t, 12 - t + w - 1, Color.WHITE)
+	return ImageTexture.create_from_image(image)
 
 
 static func _box(color: Color) -> StyleBoxFlat:

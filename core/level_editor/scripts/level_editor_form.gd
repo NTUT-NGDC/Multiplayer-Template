@@ -149,6 +149,7 @@ static func add(parent: Control, field: Dictionary, value: Variant, changed: Cal
 			var box: CheckBox = CheckBox.new()
 			box.button_pressed = value
 			box.focus_mode = Control.FOCUS_NONE
+			LevelEditorStyle.paint_check(box)
 			box.toggled.connect(func(on: bool) -> void: changed.call(name, on))
 			control = box
 		"options":
