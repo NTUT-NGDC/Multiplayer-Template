@@ -60,8 +60,15 @@ func _host() -> void:
 	_check(_has_event("哈囉", client_id), "收到客戶端發的事件（from 是客戶端）")
 	Net.send("主機事件", {"n": 7})
 
+	var config: NetConfig = NetConfig.current()
+	_check(Net.instance().next_map == config.game_scene, "開房後：地圖先選 net_config 的「開始玩哪一關」")
+	var maps: PackedStringArray = Net.maps()
+	_check(config.game_scene == "" or maps[0] == config.game_scene, "地圖清單：第一個是「開始玩哪一關」（%d 張）" % maps.size())
+	_check(Array(maps).all(func(path: String) -> bool: return not path.get_file().begins_with("_")), "地圖清單：_ 開頭的（測試暫存）不列")
+	Net.choose_map(LEVEL)                                         # 主機在大廳選地圖
+	Net.send("選好地圖了")
 	await get_tree().create_timer(0.5).timeout
-	Net.start_game(LEVEL)
+	Net.start_game()                                              # 不給路徑＝進大廳選的那張
 	await Net.instance().game_started
 	await get_tree().create_timer(0.3).timeout
 	var level: Node = get_tree().current_scene
@@ -161,6 +168,8 @@ func _client() -> void:
 	_check(_has_event("主機事件", 1), "收到主機的事件")
 	var self_echo: bool = _has_event("哈囉", Net.my_id())
 	_check(self_echo, "自己發的事件，自己也收到（經過主機轉回來）")
+	await _wait(func() -> bool: return _has_event("選好地圖了", 1), 5.0)
+	_check(Net.instance().next_map == LEVEL, "主機在大廳選的地圖，客戶端也知道（大廳會顯示）")
 
 	await Net.instance().game_started
 	var level: Node = get_tree().current_scene

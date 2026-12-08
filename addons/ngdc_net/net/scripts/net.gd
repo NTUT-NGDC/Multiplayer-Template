@@ -52,6 +52,8 @@ var players: Dictionary = {}
 var playing: bool = false
 ## 這一局的關卡
 var scene_path: String = ""
+## 主機在大廳選的地圖：按「開始」進這一關（主機改，每台同步）
+var next_map: String = ""
 ## 我的名字（存在 user://，下次開遊戲還記得）
 var my_name: String = ""
 ## 這台電腦要不要第二個人（2P）。離開房間也記得，下次開房、加入會自動帶著
@@ -125,6 +127,41 @@ static func emit_everywhere(node: Node, signal_name: StringName, args: Array = [
 ## 主機用：大家一起進關卡（大廳的「開始」、結算的「再玩一次」）
 static func start_game(path: String = "") -> void:
 	instance()._start_game(path)
+
+
+## 大廳可以選的地圖：net_config.tres「地圖資料夾」裡的關卡（檔名 _ 開頭的不算）＋「開始玩哪一關」
+static func maps() -> PackedStringArray:
+	var config: NetConfig = NetConfig.current()
+	var result: PackedStringArray = []
+	if config.game_scene != "":
+		result.append(config.game_scene)
+	var dir: String = config.maps_dir
+	if dir != "":
+		if not dir.ends_with("/"):
+			dir += "/"
+		var names: PackedStringArray = ResourceLoader.list_directory(dir)   # 匯出後也找得到（.remap 會自己換回來）
+		names.sort()
+		for file: String in names:
+			var path: String = dir + file
+			if file.get_extension() in ["tscn", "scn"] and not file.begins_with("_") and not result.has(path):
+				result.append(path)
+	return result
+
+
+## 地圖顯示的名字（檔名）
+static func map_name(path: String) -> String:
+	return path.get_file().get_basename()
+
+
+## 主機用：大廳選地圖，按「開始」就進這一關（每台的大廳都會顯示）
+static func choose_map(path: String) -> void:
+	var net: Net = instance()
+	if not net.multiplayer.is_server() or net.next_map == path:
+		return
+	net.next_map = path
+	if is_online():
+		net._sync_room.rpc(net.players, net.playing, path)
+	net.players_changed.emit()
 
 
 ## 主機用：大家一起回大廳
@@ -293,6 +330,8 @@ func _host(port: int, max_players: int) -> Error:
 	if local_guest:
 		players[-1] = {"name": my_name + " 2P", "color": COLORS[1], "in_game": false}
 	playing = false
+	if next_map == "" or not maps().has(next_map):
+		next_map = config.game_scene
 	players_changed.emit()
 	_announcer().start_announcing()                               # 遊戲中也繼續喊，在大廳的人看得到「遊戲中，下一局加入」
 	return OK
@@ -367,7 +406,7 @@ func _on_peer_disconnected(id: int) -> void:
 	players.erase(id)
 	var had_guest: bool = players.erase(-id)                      # 他的 2P 一起走
 	_loaded.erase(id)
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	player_left.emit(id)
 	if had_guest:
 		player_left.emit(-id)
@@ -398,7 +437,7 @@ func _register(player_name: String) -> void:
 		_rejected.rpc_id(id, "房間滿了（最多 %d 人）" % _max_players)
 		return
 	players[id] = {"name": player_name, "color": _free_color(), "in_game": false}
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	_welcome.rpc_id(id)
 	player_joined.emit(id)
 	players_changed.emit()
@@ -458,7 +497,7 @@ func _add_guest_for(owner_id: int) -> void:
 		_guest_rejected(owner_id, "房間滿了（最多 %d 人），不能加 2P" % _max_players)
 		return
 	players[-owner_id] = {"name": str(players[owner_id]["name"]) + " 2P", "color": _free_color(), "in_game": false}
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	player_joined.emit(-owner_id)
 	players_changed.emit()
 	if playing:
@@ -468,7 +507,7 @@ func _add_guest_for(owner_id: int) -> void:
 func _remove_guest_for(owner_id: int) -> void:
 	if not players.erase(-owner_id):
 		return
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	player_left.emit(-owner_id)
 	players_changed.emit()
 	_check_all_loaded()
@@ -510,10 +549,11 @@ func _rejected(message: String) -> void:
 
 ## 主機 → 大家：最新的玩家名單
 @rpc("authority", "reliable")
-func _sync_room(new_players: Dictionary, is_playing: bool) -> void:
+func _sync_room(new_players: Dictionary, is_playing: bool, map: String) -> void:
 	var old: Dictionary = players
 	players = new_players
 	playing = is_playing
+	next_map = map
 	for id: int in players:
 		if not old.has(id) and not is_local(id):
 			player_joined.emit(id)
@@ -588,7 +628,7 @@ func _start_game(path: String) -> void:
 	if not multiplayer.is_server():
 		return
 	if path == "":
-		path = NetConfig.current().game_scene
+		path = next_map if next_map != "" else NetConfig.current().game_scene   # 大廳選的地圖
 	if not is_online():
 		SceneManager.change_scene(path)
 		return
@@ -599,7 +639,7 @@ func _start_game(path: String) -> void:
 	visibility_changed.emit()
 	for id: int in players:
 		players[id]["in_game"] = true                             # 在大廳等的人這一局也一起進去
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	_load_scene.rpc(path)
 	_load_scene(path)
 
@@ -615,7 +655,7 @@ func _back_to_lobby() -> void:
 	visibility_changed.emit()
 	for id: int in players:
 		players[id]["in_game"] = false
-	_sync_room.rpc(players, playing)
+	_sync_room.rpc(players, playing, next_map)
 	_load_scene.rpc(LOBBY_SCENE)
 	_load_scene(LOBBY_SCENE)
 

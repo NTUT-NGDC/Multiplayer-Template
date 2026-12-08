@@ -13,6 +13,8 @@ static var _cached: NetConfig
 @export_group("關卡")
 ## 大廳按「開始」之後，大家一起進去的關卡
 @export_file("*.tscn") var game_scene: String = ""
+## 主機在大廳可以選的地圖：這個資料夾裡的關卡都列出來（檔名 _ 開頭的不列）。空著＝只玩上面那一關
+@export_dir var maps_dir: String = ""
 
 @export_group("人數")
 ## 至少幾個人才能按「開始」（包含主機）

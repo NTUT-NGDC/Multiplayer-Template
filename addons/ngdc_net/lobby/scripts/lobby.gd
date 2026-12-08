@@ -23,6 +23,10 @@ var _player_list: VBoxContainer
 var _start_button: Button
 var _wait_label: Label
 var _guest_button: Button
+var _map_pick: OptionButton
+var _map_label: Label
+## 選單現在列的地圖（變了才重做，選到一半不會被洗掉）
+var _listed_maps: PackedStringArray = []
 
 
 func _enter_tree() -> void:
@@ -191,6 +195,15 @@ func _build_room() -> void:
 	_room.add_child(_player_list)
 	_guest_button = _button("", _on_guest_pressed)
 	_room.add_child(_guest_button)
+	var map_row: HBoxContainer = _row(_room)
+	map_row.add_child(_text("地圖"))
+	_map_pick = OptionButton.new()
+	_map_pick.add_theme_font_size_override("font_size", 22)
+	_map_pick.custom_minimum_size.x = 260
+	_map_pick.item_selected.connect(func(index: int) -> void: Net.choose_map(_listed_maps[index]))
+	map_row.add_child(_map_pick)
+	_map_label = _text("", 22)
+	map_row.add_child(_map_label)
 	var row: HBoxContainer = _row(_room)
 	_start_button = _button("開始", func() -> void: Net.start_game())
 	row.add_child(_start_button)
@@ -218,10 +231,11 @@ func _refresh_room() -> void:
 		label.add_theme_color_override("font_color", Net.player_color(id))
 		_player_list.add_child(label)
 	_guest_button.text = "移除 2P" if Net.has_guest() else "＋同一台電腦第二個人（2P 用方向鍵、Enter、右 Ctrl）"
+	_refresh_maps()
 	var min_players: int = NetConfig.current().min_players
 	_start_button.visible = Net.is_host()
-	_start_button.disabled = net.players.size() < min_players or NetConfig.current().game_scene == ""
-	if NetConfig.current().game_scene == "":
+	_start_button.disabled = net.players.size() < min_players or net.next_map == ""
+	if net.next_map == "":
 		_wait_label.text = "net_config.tres 還沒設定「開始玩哪一關」"
 	elif not Net.is_host():
 		_wait_label.text = "等主機按開始"
@@ -229,6 +243,21 @@ func _refresh_room() -> void:
 		_wait_label.text = "還差 %d 人才能開始" % (min_players - net.players.size())
 	else:
 		_wait_label.text = ""
+
+
+## 地圖：主機用選單選（只有一張就不用選），其他人看主機選了哪一張
+func _refresh_maps() -> void:
+	var next_map: String = Net.instance().next_map
+	var list: PackedStringArray = Net.maps() if Net.is_host() else PackedStringArray()
+	_map_pick.visible = list.size() > 1
+	_map_label.visible = not _map_pick.visible
+	_map_label.text = Net.map_name(next_map) if next_map != "" else "（還沒設定）"
+	if list != _listed_maps:
+		_listed_maps = list
+		_map_pick.clear()
+		for path: String in list:
+			_map_pick.add_item(Net.map_name(path))
+	_map_pick.select(_listed_maps.find(next_map))
 
 
 # ---------------------------------------------------------

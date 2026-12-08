@@ -37,7 +37,7 @@
 | 想改什麼 | 改哪裡 |
 | --- | --- |
 | 遊戲名稱、製作名單 | 雙擊 **`game_config.tres`**（Levels 保持大廳 `lobby.tscn`，不要拿掉） |
-| 大廳按「開始」進哪一關、最少／最多幾人 | 雙擊 **`net_config.tres`** |
+| 大廳按「開始」進哪一關、可以選哪些地圖（地圖資料夾）、最少／最多幾人 | 雙擊 **`net_config.tres`** |
 | 從範例改 | 直接在 `examples/tag/`、`examples/coop/` 裡改，或用範例的關卡編輯器做新的一關 |
 | 自己做一關 | 在 `levels/` 做，放 PlayerSpawner、NetRound，再把 `net_config.tres` 的關卡換成它 |
 | 音效、畫面震動 | `core/game_feel/`：拖到任何東西底下，選要跟著哪個訊號（[README](core/game_feel/README.md)） |

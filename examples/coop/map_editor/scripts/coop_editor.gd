@@ -357,6 +357,7 @@ func use_for_hosting() -> void:
 		return
 	var config: NetConfig = NetConfig.current()
 	config.game_scene = path
+	config.maps_dir = maps_dir                                    # 大廳可以選這個資料夾裡的其他地圖
 	config.min_players = 2
 	config.max_players = MAX_SPAWNS
 	var error: Error = ResourceSaver.save(config, NetConfig.PATH)

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_script")
-game_scene = "res://examples/tag/levels/tag.tscn"
-min_players = 2
-max_players = 16
+game_scene = "res://examples/coop/levels/coop.tscn"
+maps_dir = "res://examples/coop/levels/"
+max_players = 4
