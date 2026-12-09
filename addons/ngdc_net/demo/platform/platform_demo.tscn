@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/demo_ground.gd" id="1_arena"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/_shared/demo_ground.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_spawner"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/platform_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]

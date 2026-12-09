@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/link_demo_truck.gd" id="1_demo"]
-[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/demo_ground.gd" id="2_ground"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/link/scripts/link_demo_truck.gd" id="1_demo"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/_shared/demo_ground.gd" id="2_ground"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="3_spawner"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/player/top_down_player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="5_round"]

@@ -89,7 +89,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 
 合作守點或打怪關卡不想自己寫計時器時，直接把 `spawn/wave_spawner.tscn` 拖進關卡、底下放幾個 `Marker2D` 當出生點，在檢查器的「波次表」新增幾筆 `SpawnWave` 填好「開始前等幾秒」「生什麼」「生幾隻」「每多一個玩家多生幾隻」就好（沒有 `Marker2D` 或選「範圍裡隨機」時，會在自己周圍 `area` 內隨機生）。
 - 兩個訊號：`wave_started(第幾波)` 在每波開始時每台都會收到；「最後一波之後」選「停止」時，全部生完而且場上一隻都不剩會發一次 `all_cleared()`，可以直接連到 `NetRound.end_round` 當成過關
-- 示範關卡：`addons/ngdc_net/demo/wave_demo.tscn`（打開按 `F6` 就能玩）
+- 示範關卡：`addons/ngdc_net/demo/wave/wave_demo.tscn`（打開按 `F6` 就能玩）
 
 ### 物理連結（繩子 `NetRope`、搬運 `Carryable`）
 
@@ -100,7 +100,7 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
   - **2 以上（一起抬）**：大家靠近各自按 `E` 抓住；人數不夠抬不動（抓著的人會被拴在箱子旁），人數湊齊了就會跟著大家一起走；有人放手或死掉變回不夠人時就停下來
   - 兩個訊號：`picked_up(by)` 在搬起來或一起抬人數剛好湊齊時每台收到，`dropped()` 在放下或人數不夠時每台收到
 - **已知限制**：主機看到別人的位置會晚一點點，所以客戶端搬的東西放下時，可能落在「稍微後面」一點；一起抬時會有一點拖。教室內網延遲很小，看不太出來
-- 示範關卡：`addons/ngdc_net/demo/link_demo.tscn`（打開按 `F6` 就能玩；按 `Enter` 加入 2P 就能試玩家繩子和一起抬沙發進卡車）
+- 示範關卡：`addons/ngdc_net/demo/link/link_demo.tscn`（打開按 `F6` 就能玩；按 `Enter` 加入 2P 就能試玩家繩子和一起抬沙發進卡車）
 
 ### 怎麼接起來（不寫程式）
 

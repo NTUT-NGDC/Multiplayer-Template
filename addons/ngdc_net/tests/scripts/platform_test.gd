@@ -7,7 +7,7 @@ var _fails: int = 0
 
 func _ready() -> void:
 	get_tree().current_scene = null
-	var demo: Node = (load("res://addons/ngdc_net/demo/platform_demo.tscn") as PackedScene).instantiate()
+	var demo: Node = (load("res://addons/ngdc_net/demo/platform/platform_demo.tscn") as PackedScene).instantiate()
 	add_child(demo)
 	await _frames(60)
 	var player: NetPlayer = (demo.get_node("PlayerSpawner") as PlayerSpawner).get_player(1)

@@ -7,7 +7,7 @@ const TOP_DOWN_PLAYER_SCENE: PackedScene = preload("res://addons/ngdc_net/player
 const ROUND_SCENE: PackedScene = preload("res://addons/ngdc_net/round/net_round.tscn")
 const ROPE_SCENE: PackedScene = preload("res://addons/ngdc_net/link/net_rope.tscn")
 const CARRYABLE_SCENE: PackedScene = preload("res://addons/ngdc_net/link/carryable.tscn")
-const DEMO_SCENE: PackedScene = preload("res://addons/ngdc_net/demo/link_demo.tscn")
+const DEMO_SCENE: PackedScene = preload("res://addons/ngdc_net/demo/link/link_demo.tscn")
 
 var _fails: PackedStringArray = []
 var _passes: int = 0
