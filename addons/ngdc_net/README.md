@@ -151,10 +151,17 @@ player.input.move             # 方向；input.jump_pressed()、input.action_pre
 | 撿到金幣 | 主機 | 主機 | 誰、哪顆 | 發生時（Net.send） | 是（音效） |
 | 被撞到 | 主機 | 主機 | 誰 | 發生時（Net.send） | 只有被撞的人震畫面 |
 
+## 封包實驗室
+
+打開 `addons/ngdc_net/demo/packet_lab/packet_lab.tscn` 按 `F6`（不用連線，一個人就能玩）。
+用方向鍵或 WASD 移動主機方塊、空白鍵加分，底下可調延遲、掉封包、每秒傳送次數、抖動、平順內插、得分方式（一般紙條／掛號信）、模擬速度與預設情境（教室／Wi-Fi 不穩／連國外）。
+示範順序：切「教室」與 0.1x 看紙條飛行 → 調高掉封包看位置補回 → 切平順看補間差異 → 比較一般紙條與掛號信得分 → 切「連國外」並勾「顯示真正的位置」看延遲影子。
+
 ## 測試
 
 ```
 godot --headless --path . res://addons/ngdc_net/tests/net_test.tscn         # 主機＋客戶端：找房間、加入、事件、同步、輸入、互動、區域
 godot --headless --path . res://addons/ngdc_net/tests/late_join_test.tscn   # 遊戲中加入，下一局一起進去
 godot --headless --path . res://addons/ngdc_net/tests/host_leave_test.tscn  # 主機離開（按離開、關視窗、當機），客戶端自己回大廳
+godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/packet_lab_test.tscn # 封包實驗室模擬規則與場景測試
 ```

@@ -1,0 +1,265 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://addons/ngdc_net/ui/net_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/packet_lab/scripts/packet_lab.gd" id="2_script"]
+
+[node name="PacketLab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.07, 0.1, 1)
+
+[node name="MainLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="MainLayout"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="MainLayout/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 33
+text = "封包實驗室"
+
+[node name="IpLabel" type="Label" parent="MainLayout/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.88, 1)
+theme_override_font_sizes/font_size = 22
+text = "主機 192.168.1.23:7777  ->  客戶端 192.168.1.42"
+
+[node name="View" type="Control" parent="MainLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ControlsPanel" type="PanelContainer" parent="MainLayout"]
+layout_mode = 2
+
+[node name="ControlsBox" type="VBoxContainer" parent="MainLayout/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Row1" type="HBoxContainer" parent="MainLayout/ControlsPanel/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LatencyLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "延遲"
+
+[node name="LatencySlider" type="HSlider" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 500.0
+value = 80.0
+
+[node name="LatencyValue" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "80 ms"
+
+[node name="LossLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "掉封包"
+
+[node name="LossSlider" type="HSlider" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 50.0
+
+[node name="LossValue" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "0%"
+
+[node name="RateLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "每秒傳"
+
+[node name="RateSlider" type="HSlider" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+min_value = 5.0
+max_value = 60.0
+value = 30.0
+
+[node name="RateValue" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "30 次"
+
+[node name="Row2" type="HBoxContainer" parent="MainLayout/ControlsPanel/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="JitterLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "抖動"
+
+[node name="JitterSlider" type="HSlider" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 200.0
+
+[node name="JitterValue" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "0 ms"
+
+[node name="SmoothCheck" type="CheckBox" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+button_pressed = true
+text = "平順"
+
+[node name="TruePosCheck" type="CheckBox" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+button_pressed = true
+text = "顯示真正的位置"
+
+[node name="ScoreModeLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "得分用"
+
+[node name="ScoreModeOption" type="OptionButton" parent="MainLayout/ControlsPanel/ControlsBox/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+
+[node name="Row3" type="HBoxContainer" parent="MainLayout/ControlsPanel/ControlsBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SpeedLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "速度"
+
+[node name="Speed1Button" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "1x"
+
+[node name="Speed025Button" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "0.25x"
+
+[node name="Speed01Button" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "0.1x"
+
+[node name="Spacer1" type="Control" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+
+[node name="PresetLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "情境"
+
+[node name="PresetClassButton" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "教室"
+
+[node name="PresetWifiButton" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "Wi-Fi 不穩"
+
+[node name="PresetOverseasButton" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 22
+text = "連國外"
+
+[node name="Spacer2" type="Control" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ResetButton" type="Button" parent="MainLayout/ControlsPanel/ControlsBox/Row3"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"DangerButton"
+theme_override_font_sizes/font_size = 22
+text = "重來"
+
+[node name="StatsLabel" type="Label" parent="MainLayout/ControlsPanel/ControlsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 0.96, 1)
+theme_override_font_sizes/font_size = 22
+text = "每秒 0 個封包   掉了 0 個   Ping 160 ms   重寄 0 次"
