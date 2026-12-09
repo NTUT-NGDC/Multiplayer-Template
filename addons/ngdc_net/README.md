@@ -99,8 +99,9 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
   - **1（搬運）**：靠近按 `E` 舉到頭上帶著走（速度會變慢），再按 `E` 放下；移動中放下會往前丟出去
   - **2 以上（一起抬）**：大家靠近各自按 `E` 抓住；人數不夠抬不動（抓著的人會被拴在箱子旁），人數湊齊了就會跟著大家一起走；有人放手或死掉變回不夠人時就停下來
   - 兩個訊號：`picked_up(by)` 在搬起來或一起抬人數剛好湊齊時每台收到，`dropped()` 在放下或人數不夠時每台收到
+  - **平台關卡**勾「平台（有重力）」`side_view`：箱子會掉下來、可以站上去；搬起來和一起抬都舉在頭上，往前丟會是拋物線
 - **已知限制**：主機看到別人的位置會晚一點點，所以客戶端搬的東西放下時，可能落在「稍微後面」一點；一起抬時會有一點拖。教室內網延遲很小，看不太出來
-- 示範關卡：`addons/ngdc_net/demo/link/link_demo.tscn`（打開按 `F6` 就能玩；按 `Enter` 加入 2P 就能試玩家繩子和一起抬沙發進卡車）
+- 示範關卡：俯視角 `addons/ngdc_net/demo/link/link_demo.tscn`、平台版 `addons/ngdc_net/demo/link/link_platform_demo.tscn`（打開按 `F6` 就能玩；按 `Enter` 加入 2P 就能試玩家繩子和一起抬沙發進卡車）
 
 ### 怎麼接起來（不寫程式）
 
@@ -186,4 +187,5 @@ godot --headless --path . res://addons/ngdc_net/tests/host_leave_test.tscn  # �
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/packet_lab_test.tscn # 封包實驗室模擬規則與場景測試
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/wave_test.tscn       # 波次表：間隔、人數倍率、場上上限、倒數、清光、示範關卡
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/link_test.tscn       # 物理連結：繩子、搬運、放下、一起抬、死掉放手、示範關卡
+godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/link_platform_test.tscn # 物理連結平台版：重力、站箱子、拋丟、一起抬、示範關卡
 ```

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/link/scripts/link_demo_truck.gd" id="1_demo"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/_shared/demo_ground.gd" id="2_ground"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="3_spawner"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/platform_player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="5_round"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/link/net_rope.tscn" id="6_rope"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/link/carryable.tscn" id="7_carryable"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/zone/zone.tscn" id="8_zone"]
+
+[node name="LinkPlatformDemo" type="Node2D"]
+script = ExtResource("1_demo")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+script = ExtResource("2_ground")
+obstacles = Array[Rect2]([Rect2(260, 544, 220, 24)])
+
+[node name="PlayerSpawner" parent="." instance=ExtResource("3_spawner")]
+position = Vector2(140, 650)
+player_scene = ExtResource("4_player")
+
+[node name="NetRound" parent="." instance=ExtResource("5_round")]
+countdown = 0.0
+duration = 300.0
+
+[node name="PlayerRope" parent="." instance=ExtResource("6_rope")]
+a_player = 1
+b_player = 2
+length = 180.0
+color = Color(0.85, 0.85, 0.92, 1)
+
+[node name="SmallBox" parent="." instance=ExtResource("7_carryable")]
+position = Vector2(200, 672)
+side_view = true
+label = "箱子"
+
+[node name="Sofa" parent="." instance=ExtResource("7_carryable")]
+position = Vector2(640, 661)
+side_view = true
+players_needed = 2
+size = Vector2(140, 70)
+color = Color(0.55, 0.36, 0.28, 1)
+label = "沙發"
+
+[node name="Truck" parent="." instance=ExtResource("8_zone")]
+position = Vector2(1110, 616)
+count_group = &"carryables"
+size = Vector2(220, 160)
+color = Color(0.35, 0.85, 0.55, 1)
+label = "卡車"
+
+[node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
+position = Vector2(640, 360)
+
+[node name="Hint" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 1200.0
+offset_bottom = 86.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "1P：A／D＋W 跳＋E　2P（按 Enter 加入）：方向鍵＋Enter。站在箱子上跳得更高；沙發要兩個人一起抬"

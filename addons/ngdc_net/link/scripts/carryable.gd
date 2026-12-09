@@ -15,6 +15,8 @@ signal picked_up(by: Array)
 signal dropped()
 
 @export_group("搬運")
+## 平台關卡（有重力）：勾了箱子會掉下來，搬起來、一起抬都舉在頭上
+@export var side_view: bool = false
 ## 要幾個人才抬得動（1＝單人搬運，2 以上＝大家一起抬）
 @export_range(1, 8, 1) var players_needed: int = 1
 ## 搬著或抓著的時候，玩家移動速度變成原本的幾倍
@@ -55,6 +57,8 @@ var holders: PackedInt32Array = PackedInt32Array():
 ## 每個人抓的位置（相對箱子中心，抓的那一刻算；主機改，每台同步）
 var grips: PackedVector2Array = PackedVector2Array()
 
+## 平台模式的重力倍率（與 PlatformMover.gravity 預設值 1.6 一致）
+const SIDE_GRAVITY: float = 1.6
 ## 一起抬時拉住玩家的鬆度（像素）
 const GRIP_SLACK: float = 12.0
 ## 一起抬時拉住玩家的力道
@@ -64,6 +68,7 @@ var _base_layer: int = 1
 var _base_mask: int = 5
 var _was_active: bool = false
 var _prev_interact: Dictionary = {}
+var _facing: Dictionary = {}
 var _auto_shape: RectangleShape2D
 var _look: Node2D
 var _title_label: Label
@@ -92,9 +97,18 @@ func _ready() -> void:
 	process_physics_priority = 10                                 # 排在 PlayerInput 和 Mover 之後，才能正確限速與拉住玩家
 	_base_layer = collision_layer
 	_base_mask = collision_mask
+	if side_view:
+		gravity_scale = SIDE_GRAVITY
+		linear_damp = 0.0
+		if physics_material_override == null:
+			var mat: PhysicsMaterial = PhysicsMaterial.new()
+			mat.friction = 1.0
+			mat.bounce = 0.0
+			physics_material_override = mat
 	if players_needed >= 2 and is_equal_approx(mass, 1.0):
 		mass = 20.0                                               # 需要多人抬的東西沒抬起時比較重，不容易一個人撞飛
-		linear_damp = maxf(linear_damp, 8.0)
+		if not side_view:
+			linear_damp = maxf(linear_damp, 8.0)
 	_ensure_collision_shape()
 	_ensure_look()
 	_apply_collision_state()
@@ -149,12 +163,16 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if Net.is_host():
 		_host_prune_holders()
+		_host_update_facing()
 		_host_handle_interact()
 		if is_carried():
 			_host_follow_carrier()
 	_limit_holder_speeds()
 	if Net.is_host() and is_lifted():
-		_host_move_lifted()
+		if side_view:
+			_host_follow_lifted()
+		else:
+			_host_move_lifted()
 	if players_needed >= 2 and not holders.is_empty():
 		_tether_holders(delta)
 		if _look != null:
@@ -234,6 +252,10 @@ func _sync_look_transform() -> void:
 		_look.global_position = c.global_position + carry_offset
 		_look.rotation = 0.0
 		_look.z_index = 4
+	elif side_view and is_lifted():
+		_look.global_position = _holders_center() + carry_offset
+		_look.rotation = 0.0
+		_look.z_index = 4
 	else:
 		_look.global_position = global_position
 		_look.rotation = rotation
@@ -243,7 +265,7 @@ func _sync_look_transform() -> void:
 func _apply_collision_state() -> void:
 	if not is_inside_tree():
 		return
-	if is_carried():
+	if is_carried() or (side_view and is_lifted()):
 		collision_layer = 0
 		collision_mask = 0
 		if Net.is_host():
@@ -265,6 +287,7 @@ func _host_prune_holders() -> void:
 		return
 	var kept_holders: PackedInt32Array = PackedInt32Array()
 	var kept_grips: PackedVector2Array = PackedVector2Array()
+	var removed_ids: Array[int] = []
 	var dropped_carrier: NetPlayer = null
 	var was_carried: bool = is_carried()
 	var was_lifted: bool = is_lifted()
@@ -274,6 +297,7 @@ func _host_prune_holders() -> void:
 		var player: NetPlayer = _find_player(id)
 		if player == null or player.is_held() or not player.visible:
 			changed = true
+			removed_ids.append(id)
 			if was_carried and i == 0:
 				dropped_carrier = player
 			continue
@@ -288,7 +312,18 @@ func _host_prune_holders() -> void:
 		_host_finish_single_drop(dropped_carrier, false)
 	elif was_lifted and not is_lifted():
 		_host_stop_lifted()
+	for removed_id: int in removed_ids:
+		_facing.erase(removed_id)
 	_host_check_active_signals(was_active)
+
+
+func _host_update_facing() -> void:
+	if not side_view or holders.is_empty():
+		return
+	for id: int in holders:
+		var player: NetPlayer = _find_player(id)
+		if player != null and player.input != null and absf(player.input.move.x) > 0.01:
+			_facing[id] = -1.0 if player.input.move.x < 0.0 else 1.0
 
 
 func _host_handle_interact() -> void:
@@ -334,10 +369,20 @@ func _host_grab_player(player: NetPlayer) -> void:
 	var next_grips: PackedVector2Array = grips.duplicate()
 	next_holders.append(player.peer_id)
 	next_grips.append((player.global_position - global_position).rotated(-rotation))
+	if side_view:
+		_facing[player.peer_id] = -1.0 if player.moving_velocity().x < 0.0 else 1.0
+		if not was_active and next_holders.size() >= players_needed:
+			var center: Vector2 = _players_center_for(next_holders)
+			for i: int in range(next_holders.size()):
+				var p: NetPlayer = _find_player(next_holders[i])
+				if p != null:
+					next_grips[i] = Vector2(p.global_position.x - center.x, next_grips[i].y)
 	grips = next_grips
 	holders = next_holders
 	if is_carried():
 		_host_follow_carrier()
+	elif side_view and is_lifted():
+		_host_follow_lifted()
 	_host_check_active_signals(was_active)
 
 
@@ -373,6 +418,14 @@ func _host_follow_carrier() -> void:
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 
 
+func _host_follow_lifted() -> void:
+	var target_pos: Vector2 = _holders_center() + carry_offset
+	global_position = target_pos
+	linear_velocity = Vector2.ZERO
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, target_pos))
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+
+
 func _host_move_lifted() -> void:
 	var sum: Vector2 = Vector2.ZERO
 	var count: int = 0
@@ -386,11 +439,28 @@ func _host_move_lifted() -> void:
 
 
 func _host_stop_lifted() -> void:
+	if side_view:
+		freeze = false
+		_apply_collision_state()
+		linear_velocity = Vector2.ZERO
+		PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rotation, global_position))
+		PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+		reset_physics_interpolation()
+		return
 	linear_velocity = Vector2.ZERO
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
 
 
 func _tether_holders(delta: float) -> void:
+	if side_view:
+		var box_vx: float = _holders_average_vx() if is_lifted() else (linear_velocity.x if Net.is_host() else _synced_velocity().x)
+		for i: int in range(holders.size()):
+			var player: NetPlayer = _find_player(holders[i])
+			if player == null or not NetPlayer.moves_here(player):
+				continue
+			var grip: Vector2 = grips[i] if i < grips.size() else Vector2.ZERO
+			_pull_body_x(player, global_position.x + grip.x, box_vx, GRIP_SLACK, GRIP_STIFFNESS, delta)
+		return
 	var box_vel: Vector2 = linear_velocity if Net.is_host() else _synced_velocity()
 	for i: int in range(holders.size()):
 		var player: NetPlayer = _find_player(holders[i])
@@ -399,6 +469,44 @@ func _tether_holders(delta: float) -> void:
 		var grip: Vector2 = grips[i] if i < grips.size() else Vector2.ZERO
 		var anchor: Vector2 = global_position + grip.rotated(rotation)
 		NetRope.pull_body(player, anchor, box_vel, GRIP_SLACK, GRIP_STIFFNESS, delta, false)
+
+
+func _holders_center() -> Vector2:
+	return _players_center_for(holders)
+
+
+func _players_center_for(ids: PackedInt32Array) -> Vector2:
+	var sum: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for id: int in ids:
+		var player: NetPlayer = _find_player(id)
+		if player != null:
+			sum += player.global_position
+			count += 1
+	return sum / float(count) if count > 0 else global_position
+
+
+func _holders_average_vx() -> float:
+	var sum: float = 0.0
+	var count: int = 0
+	for id: int in holders:
+		var player: NetPlayer = _find_player(id)
+		if player != null:
+			sum += player.moving_velocity().x
+			count += 1
+	return sum / float(count) if count > 0 else 0.0
+
+
+static func _pull_body_x(body: RigidBody2D, anchor_x: float, anchor_vx: float, max_length: float, rope_stiffness: float, delta: float) -> void:
+	var offset_x: float = anchor_x - body.global_position.x
+	var distance: float = absf(offset_x)
+	if distance <= max_length or distance < 0.01:
+		return
+	var direction_x: float = signf(offset_x)
+	var pull_x: float = direction_x * (distance - max_length) * rope_stiffness * delta * 10.0
+	var body_vx: float = (body as NetPlayer).moving_velocity().x if body is NetPlayer else body.linear_velocity.x
+	var apart_x: float = maxf((anchor_vx - body_vx) * direction_x, 0.0)
+	body.linear_velocity.x += direction_x * apart_x + pull_x
 
 
 func _synced_velocity() -> Vector2:
@@ -410,13 +518,23 @@ func _host_finish_single_drop(player: NetPlayer, allow_throw: bool) -> void:
 	var drop_pos: Vector2 = global_position
 	var throw_vel: Vector2 = Vector2.ZERO
 	if player != null and is_instance_valid(player):
-		var dir: Vector2 = _player_move_dir(player)
-		var margin: float = player.radius + maxf(size.x, size.y) * 0.5 + 4.0
-		drop_pos = player.global_position + dir * margin if dir != Vector2.ZERO else player.global_position
-		if dir != Vector2.ZERO:
-			drop_pos = _clamp_drop_against_walls(player.global_position, drop_pos)
-		if allow_throw and dir != Vector2.ZERO and throw_speed > 0.0:
-			throw_vel = dir * throw_speed
+		if side_view:
+			var face: float = float(_facing.get(player.peer_id, 1.0))
+			_facing.erase(player.peer_id)
+			var margin: float = player.radius + size.x * 0.5 + 4.0
+			var lift_y: float = maxf(size.y * 0.5 - player.radius, 0.0)
+			var origin: Vector2 = Vector2(player.global_position.x, player.global_position.y - lift_y)
+			drop_pos = _clamp_drop_against_walls(origin, origin + Vector2(face * margin, 0.0))
+			if allow_throw and absf(player.moving_velocity().x) > 5.0 and throw_speed > 0.0:
+				throw_vel = Vector2(face * throw_speed, -throw_speed * 0.5)
+		else:
+			var dir: Vector2 = _player_move_dir(player)
+			var margin: float = player.radius + maxf(size.x, size.y) * 0.5 + 4.0
+			drop_pos = player.global_position + dir * margin if dir != Vector2.ZERO else player.global_position
+			if dir != Vector2.ZERO:
+				drop_pos = _clamp_drop_against_walls(player.global_position, drop_pos)
+			if allow_throw and dir != Vector2.ZERO and throw_speed > 0.0:
+				throw_vel = dir * throw_speed
 	freeze = false
 	_apply_collision_state()
 	global_position = drop_pos
