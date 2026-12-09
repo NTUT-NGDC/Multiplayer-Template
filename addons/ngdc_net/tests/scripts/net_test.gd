@@ -95,6 +95,7 @@ func _host() -> void:
 
 	await _wait(func() -> bool: return theirs.global_position.x > 330.0, 6.0)
 	_check(theirs.global_position.x > 330.0, "客戶端按右：主機上他的角色往右走（輸入有送到主機）")
+	_check(float((theirs.get_node("MoveSync") as NetSync).get("_last_stamp")) > 0.0, "主機：客戶端傳來的位置有附 stamp")
 	_check(absf(mine.global_position.x - spawner.to_global(Vector2(-60, 0)).x) < 2.0, "主機沒按：自己的角色沒動")
 
 	var zone: Zone = level.get_node("Zone") as Zone
@@ -141,6 +142,8 @@ func _offline_checks() -> void:
 	sync.record(Vector2(600, 0), 1.1)
 	_check(sync.shown_position(1.1) == Vector2(600, 0), "NetSync 平順：跳很遠（傳送門、重生）直接跳過去")
 	_check(_jitter_steps() < 2.5, "NetSync 平順：Wi-Fi 時快時慢（0～40 毫秒），畫面還是平均地走（最大一步／平均一步＝%.1f）" % _jitter_steps())
+	var spike: Array = _spike_steps()
+	_check(spike[0] < 1.5 and spike[1] == 0, "NetSync 平順：物理幀的位置＋stamp，Wi-Fi 卡 0.12 秒也不停住（最大一步／平均一步＝%.2f、停住 %d 幀）" % spike)
 	_check(Net.ping() == -1 and Net.instance().get("_ui") != null and not (Net.instance().get("_ui") as NetOverlay).stats_text().contains("Ping"), "右上角：沒連線只顯示幀數")
 	sync.free()
 	var stat: Stat = Stat.new()
@@ -210,6 +213,7 @@ func _client() -> void:
 	_check(mine.global_position.distance_to(Vector2(300, 200)) < 40.0, "主機改的位置同步過來")
 	var host_sync: NetSync = spawner.get_player(1).get_node_or_null("MoveSync") as NetSync
 	_check(host_sync != null and not host_sync.get("_snapshots").is_empty(), "客戶端：收到主機角色的位置，平順在補")
+	_check(host_sync != null and float(host_sync.get("_last_stamp")) > 0.0, "客戶端：主機的位置有附 stamp（照傳的時間排）")
 	_check((mine.get_node("MoveSync") as NetSync).get("_snapshots").is_empty(), "客戶端：自己的角色不用等主機的位置")
 	var overlay: NetOverlay = Net.instance().get("_ui") as NetOverlay
 	_check(Net.ping() >= 0 and overlay.stats_text().begins_with("Ping ") and overlay.stats_text().contains("FPS"), "客戶端：右上角有 Ping 和幀數（%s）" % overlay.stats_text())
@@ -307,6 +311,45 @@ func _jitter_steps() -> float:
 	for step: float in steps:
 		total += minf(step, 50.0)
 	return steps.max() / maxf(total / steps.size(), 0.001)
+
+
+## 模擬物理物體：位置一秒變 60 次（每次 5 像素），畫面 144Hz、隔 1/30 秒以上就傳（附 stamp），
+## 晚 0～40 毫秒收到，每 40 次卡一下（晚 0.12 秒，後面的跟著一起晚）。回傳 [最大一步÷平均一步, 停住幾幀]
+func _spike_steps() -> Array:
+	var sync: NetSync = NetSync.new()
+	sync.replication_interval = 1.0 / 30.0
+	var lag: Array[float] = [0.0, 0.04, 0.01, 0.03, 0.0, 0.035, 0.02, 0.0, 0.04, 0.005]
+	var pending: Array[Array] = []
+	var last_send: float = -1.0
+	var sent: int = 0
+	var arrived: float = 0.0
+	var last_x: float = -1.0
+	var steps: Array[float] = []
+	var stalls: int = 0
+	for frame: int in 144 * 6:
+		var now: float = 1.0 + frame / 144.0
+		var tick: int = int(floor(now * 60.0))
+		if now - last_send >= 1.0 / 30.0 - 0.0001:
+			last_send = now
+			arrived = maxf(now + lag[sent % lag.size()] + (0.12 if sent % 40 == 39 else 0.0), arrived)
+			pending.append([arrived, Vector2(tick * 5.0, 0), float(tick) / 60.0])
+			sent += 1
+		while not pending.is_empty() and float(pending[0][0]) <= now:
+			var packet: Array = pending.pop_front()
+			sync.record(packet[1], now, packet[2])
+		if sync.get("_snapshots").is_empty():
+			continue
+		var x: float = sync.display_position(now, 1.0 / 144.0).x
+		if frame > 144 and last_x >= 0.0:
+			if x - last_x < 0.01:
+				stalls += 1
+			steps.append(maxf(x - last_x, 0.0))
+		last_x = x
+	sync.free()
+	var total: float = 0.0
+	for step: float in steps:
+		total += step
+	return [steps.max() / maxf(total / steps.size(), 0.001), stalls]
 
 
 func _check(ok: bool, label: String) -> void:
