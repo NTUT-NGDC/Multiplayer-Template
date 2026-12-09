@@ -4,6 +4,12 @@
 
 這個 repo ＝ [起手包 Godot-GameJam-Tools](https://github.com/NTUT-NGDC/Godot-GameJam-Tools) ＋ 連線積木（`addons/ngdc_net/`）＋ 兩個範例遊戲：競爭的「鬼抓人」（`examples/tag/`）、合作的「一起過關」（`examples/coop/`）。區域網路、2 人到全場十幾人一起玩；積木拖進場景、改檢查器就能用。
 
+## 📖 學員手冊
+
+**👉 [交流會學員手冊（Notion）](https://app.notion.com/p/2949b83c066846079f3a609f8808d513?source=copy_link)**
+
+操作步驟、想玩法、匯出上傳、常見問題都在手冊裡，上課時打開 W5 網路連線那一頁照著做就好。
+
 ## 需要準備
 
 | 項目 | 版本 | 說明 |
