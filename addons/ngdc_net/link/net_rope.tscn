@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/link/scripts/net_rope.gd" id="1_script"]
+
+[node name="NetRope" type="Node2D"]
+script = ExtResource("1_script")

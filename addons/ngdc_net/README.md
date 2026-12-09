@@ -80,6 +80,8 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
 | 生成 | `spawn/net_spawner.tscn` | 主機生的東西每台都出現 | `spawn(場景, 位置)` |
 | 波次表 | `spawn/wave_spawner.tscn` | 第幾秒來幾隻怪、人越多生越多 | 波次表、場上上限；signal `wave_started`、`all_cleared` |
+| 繩子 | `link/net_rope.tscn` | 綁住兩端（玩家、箱子或釘子），拉超過長度才會把兩邊拉回來 | 兩端節點／第幾個玩家、長度、力道、開關 |
+| 搬運／一起抬 | `link/carryable.tscn` | 按 E 搬東西帶著走、丟出去，或是要好幾個人一起才抬得動 | 需要幾個人、變慢倍率、丟出速度、大小、字；signal `picked_up`、`dropped` |
 
 每個積木的檢查器欄位都有中文說明（滑鼠停在欄位名字上）。
 
@@ -88,6 +90,17 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 合作守點或打怪關卡不想自己寫計時器時，直接把 `spawn/wave_spawner.tscn` 拖進關卡、底下放幾個 `Marker2D` 當出生點，在檢查器的「波次表」新增幾筆 `SpawnWave` 填好「開始前等幾秒」「生什麼」「生幾隻」「每多一個玩家多生幾隻」就好（沒有 `Marker2D` 或選「範圍裡隨機」時，會在自己周圍 `area` 內隨機生）。
 - 兩個訊號：`wave_started(第幾波)` 在每波開始時每台都會收到；「最後一波之後」選「停止」時，全部生完而且場上一隻都不剩會發一次 `all_cleared()`，可以直接連到 `NetRound.end_round` 當成過關
 - 示範關卡：`addons/ngdc_net/demo/wave_demo.tscn`（打開按 `F6` 就能玩）
+
+### 物理連結（繩子 `NetRope`、搬運 `Carryable`）
+
+想做「兩個人被繩子綁在一起」「把箱子綁在釘子上」「搬傢俱／大家一起抬沙發」時，直接拖這兩個積木進關卡：
+- **繩子 `NetRope`（`link/net_rope.tscn`）**：超過設定的長度才拉（鬆的時候會往下垂、拉緊會偏紅）。A／B 兩端可以指定關卡裡的節點（箱子、牆上的點），或是填「第幾個玩家」（不是 0 就會照大廳順序找玩家，含 2P 和假人）；兩格都留空的那一端就是「釘子」，固定在繩子節點自己的位置。主機把「啟用」關掉時，每台都會同步剪斷
+- **搬運與一起抬 `Carryable`（`link/carryable.tscn`）**：同一個積木有兩種模式，看「要幾個人才抬得動」（`players_needed`）：
+  - **1（搬運）**：靠近按 `E` 舉到頭上帶著走（速度會變慢），再按 `E` 放下；移動中放下會往前丟出去
+  - **2 以上（一起抬）**：大家靠近各自按 `E` 抓住；人數不夠抬不動（抓著的人會被拴在箱子旁），人數湊齊了就會跟著大家一起走；有人放手或死掉變回不夠人時就停下來
+  - 兩個訊號：`picked_up(by)` 在搬起來或一起抬人數剛好湊齊時每台收到，`dropped()` 在放下或人數不夠時每台收到
+- **已知限制**：主機看到別人的位置會晚一點點，所以客戶端搬的東西放下時，可能落在「稍微後面」一點；一起抬時會有一點拖。教室內網延遲很小，看不太出來
+- 示範關卡：`addons/ngdc_net/demo/link_demo.tscn`（打開按 `F6` 就能玩；按 `Enter` 加入 2P 就能試玩家繩子和一起抬沙發進卡車）
 
 ### 怎麼接起來（不寫程式）
 
@@ -172,4 +185,5 @@ godot --headless --path . res://addons/ngdc_net/tests/late_join_test.tscn   # �
 godot --headless --path . res://addons/ngdc_net/tests/host_leave_test.tscn  # 主機離開（按離開、關視窗、當機），客戶端自己回大廳
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/packet_lab_test.tscn # 封包實驗室模擬規則與場景測試
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/wave_test.tscn       # 波次表：間隔、人數倍率、場上上限、倒數、清光、示範關卡
+godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/link_test.tscn       # 物理連結：繩子、搬運、放下、一起抬、死掉放手、示範關卡
 ```
