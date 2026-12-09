@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/wave_demo_slime.gd" id="1_slime"]
+[ext_resource type="Script" path="res://addons/ngdc_net/sync/scripts/net_sync.gd" id="2_sync"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 16.0
+
+[node name="WaveDemoSlime" type="Area2D"]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_slime")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="NetSync" type="MultiplayerSynchronizer" parent="."]
+script = ExtResource("2_sync")
+every_frame = PackedStringArray("position")

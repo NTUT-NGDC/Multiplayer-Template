@@ -79,8 +79,15 @@ Godot 選單 **除錯 → 自訂執行實例**（Debug → Customize Run Instanc
 | 同步 | 新增節點 `NetSync` | 檢查器填爸爸要同步的屬性：「每幀傳」「變了才傳」；「平順」（預設開）讓客戶端的位置在兩次同步之間補動畫，不會一格一格跳 | 子節點的屬性打 `子節點:屬性` |
 | 只在主機跑 | `host_only/host_only.tscn` | 底下的東西（敵人 AI、生怪、亂數）只在主機跑 | |
 | 生成 | `spawn/net_spawner.tscn` | 主機生的東西每台都出現 | `spawn(場景, 位置)` |
+| 波次表 | `spawn/wave_spawner.tscn` | 第幾秒來幾隻怪、人越多生越多 | 波次表、場上上限；signal `wave_started`、`all_cleared` |
 
 每個積木的檢查器欄位都有中文說明（滑鼠停在欄位名字上）。
+
+### 波次表 `WaveSpawner`
+
+合作守點或打怪關卡不想自己寫計時器時，直接把 `spawn/wave_spawner.tscn` 拖進關卡、底下放幾個 `Marker2D` 當出生點，在檢查器的「波次表」新增幾筆 `SpawnWave` 填好「開始前等幾秒」「生什麼」「生幾隻」「每多一個玩家多生幾隻」就好（沒有 `Marker2D` 或選「範圍裡隨機」時，會在自己周圍 `area` 內隨機生）。
+- 兩個訊號：`wave_started(第幾波)` 在每波開始時每台都會收到；「最後一波之後」選「停止」時，全部生完而且場上一隻都不剩會發一次 `all_cleared()`，可以直接連到 `NetRound.end_round` 當成過關
+- 示範關卡：`addons/ngdc_net/demo/wave_demo.tscn`（打開按 `F6` 就能玩）
 
 ### 怎麼接起來（不寫程式）
 
@@ -164,4 +171,5 @@ godot --headless --path . res://addons/ngdc_net/tests/net_test.tscn         # �
 godot --headless --path . res://addons/ngdc_net/tests/late_join_test.tscn   # 遊戲中加入，下一局一起進去
 godot --headless --path . res://addons/ngdc_net/tests/host_leave_test.tscn  # 主機離開（按離開、關視窗、當機），客戶端自己回大廳
 godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/packet_lab_test.tscn # 封包實驗室模擬規則與場景測試
+godot --headless --fixed-fps 60 --path . res://addons/ngdc_net/tests/wave_test.tscn       # 波次表：間隔、人數倍率、場上上限、倒數、清光、示範關卡
 ```

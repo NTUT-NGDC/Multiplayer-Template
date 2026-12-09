@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/demo_ground.gd" id="1_ground"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/player_spawner.tscn" id="2_player_spawner"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/player/top_down_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/round/net_round.tscn" id="4_round"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/spawn/wave_spawner.tscn" id="5_wave_spawner"]
+[ext_resource type="Script" path="res://addons/ngdc_net/spawn/scripts/spawn_wave.gd" id="6_spawn_wave"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/demo/wave_demo_slime.tscn" id="7_slime"]
+[ext_resource type="Script" path="res://addons/ngdc_net/demo/scripts/wave_demo_house.gd" id="8_house"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/stat/stat.tscn" id="9_stat"]
+
+[sub_resource type="Resource" id="SpawnWave_1"]
+script = ExtResource("6_spawn_wave")
+delay = 3.0
+scene = ExtResource("7_slime")
+count = 3
+extra_per_player = 0.0
+interval = 0.5
+place = 0
+
+[sub_resource type="Resource" id="SpawnWave_2"]
+script = ExtResource("6_spawn_wave")
+delay = 6.0
+scene = ExtResource("7_slime")
+count = 4
+extra_per_player = 1.0
+interval = 0.5
+place = 0
+
+[sub_resource type="Resource" id="SpawnWave_3"]
+script = ExtResource("6_spawn_wave")
+delay = 6.0
+scene = ExtResource("7_slime")
+count = 8
+extra_per_player = 2.0
+interval = 0.2
+place = 0
+
+[node name="WaveDemo" type="Node2D"]
+
+[node name="Ground" type="StaticBody2D" parent="."]
+script = ExtResource("1_ground")
+
+[node name="PlayerSpawner" parent="." instance=ExtResource("2_player_spawner")]
+position = Vector2(640, 480)
+player_scene = ExtResource("3_player")
+
+[node name="NetRound" parent="." instance=ExtResource("4_round")]
+countdown = 0.0
+duration = 90.0
+
+[node name="House" type="Node2D" parent="."]
+position = Vector2(640, 340)
+script = ExtResource("8_house")
+
+[node name="Stat" parent="House" instance=ExtResource("9_stat")]
+label = "房子"
+max_value = 10.0
+start_value = 10.0
+
+[node name="WaveSpawner" parent="." instance=ExtResource("5_wave_spawner")]
+position = Vector2(640, 360)
+waves = Array[ExtResource("6_spawn_wave")]([SubResource("SpawnWave_1"), SubResource("SpawnWave_2"), SubResource("SpawnWave_3")])
+max_alive = 14
+
+[node name="CornerNW" type="Marker2D" parent="WaveSpawner"]
+position = Vector2(-520, -240)
+
+[node name="CornerNE" type="Marker2D" parent="WaveSpawner"]
+position = Vector2(520, -240)
+
+[node name="CornerSE" type="Marker2D" parent="WaveSpawner"]
+position = Vector2(520, 240)
+
+[node name="CornerSW" type="Marker2D" parent="WaveSpawner"]
+position = Vector2(-520, 240)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+process_callback = 0
+position = Vector2(640, 360)
+
+[node name="Hint" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 900.0
+offset_bottom = 86.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "史萊姆要衝進房子！WASD 移動，碰到史萊姆就清掉它。Enter 加 2P（方向鍵）"
+
+[connection signal="all_cleared" from="WaveSpawner" to="NetRound" method="end_round" binds=["守住了！"]]
+[connection signal="depleted" from="House/Stat" to="NetRound" method="end_round" binds=["房子被攻破了！"]]

@@ -33,6 +33,6 @@ func spawn(scene: PackedScene, at: Vector2) -> Node:
 	_count += 1
 	node.name = "%s%d" % [node.name, _count]
 	if node is Node2D:
-		(node as Node2D).global_position = at
+		(node as Node2D).position = to_local(at)                      # 還沒進場景，設 global_position 會少算生成器自己的位置
 	add_child(node, true)
 	return node
