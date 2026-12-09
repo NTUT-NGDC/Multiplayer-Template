@@ -4,11 +4,11 @@ extends LevelEditor
 ## 手動加在關卡裡的其他節點不會不見，可以跟 Godot 輪流改。
 ## 「▶ 試玩」是單機（有 1 個測試假人，按 2P 的鍵加第二個人）；「開房時用這張」＝大廳按開始進這一關（2～4 人）。
 
-enum Tool { GROUND, SELECT, SPAWN, GOAL, CHECKPOINT, PLATE, GATE_V, GATE_H, ENEMY, COIN, BOUNCE, PORTAL }
+enum Tool { GROUND, SELECT, SPAWN, GOAL, CHECKPOINT, PLATE, GATE_V, GATE_H, ENEMY, COIN, BOUNCE, PORTAL, BOX, BIG_BOX }
 enum Page { MAP, RULES, UI }
 
 ## 工具 → 放的機關
-const TOOL_KINDS: Dictionary[int, String] = {Tool.GOAL: "goal", Tool.CHECKPOINT: "checkpoint", Tool.PLATE: "plate", Tool.GATE_V: "gate", Tool.GATE_H: "gate", Tool.ENEMY: "enemy", Tool.COIN: "coin", Tool.BOUNCE: "bounce", Tool.PORTAL: "portal"}
+const TOOL_KINDS: Dictionary[int, String] = {Tool.GOAL: "goal", Tool.CHECKPOINT: "checkpoint", Tool.PLATE: "plate", Tool.GATE_V: "gate", Tool.GATE_H: "gate", Tool.ENEMY: "enemy", Tool.COIN: "coin", Tool.BOUNCE: "bounce", Tool.PORTAL: "portal", Tool.BOX: "box", Tool.BIG_BOX: "big_box"}
 ## 最多幾個出生點（這個範例 2～4 人）
 const MAX_SPAWNS: int = 4
 ## 地圖頁右邊的面板
@@ -52,6 +52,8 @@ func _setup() -> void:
 	add_tool("金幣")
 	add_tool("彈跳板")
 	add_tool("傳送門")
+	add_tool("箱子")
+	add_tool("大箱子")
 	tool = Tool.GROUND
 	shape = Shape.RECT
 
@@ -335,6 +337,20 @@ func _draw_thing(canvas: Node2D, thing: Dictionary, selected: bool) -> void:
 			canvas.draw_rect(rect, Color(1, 0.85, 0.3, 0.25))
 			canvas.draw_rect(rect, Color(1, 0.85, 0.3), false, 2.0)
 			_text(canvas, rect.get_center() + Vector2(0, 5), "終點", Color(1, 0.85, 0.3))
+		"box":
+			canvas.draw_rect(rect, Color(0.68, 0.48, 0.3))
+			canvas.draw_rect(rect, Color(0.4, 0.27, 0.16), false, 2.0)
+			_text(canvas, rect.get_center() + Vector2(0, 5), "箱子", Color.WHITE)
+		"big_box":
+			canvas.draw_rect(rect, Color(0.55, 0.36, 0.28))
+			canvas.draw_rect(rect, Color(0.32, 0.2, 0.15), false, 2.0)
+			var box_label: String = str(values.get("label", ""))
+			if box_label.is_empty():
+				box_label = "大箱子"
+			var needed_count: int = int(values.get("players_needed", 2))
+			if needed_count > 1:
+				box_label += "（%d 人）" % needed_count
+			_text(canvas, rect.get_center() + Vector2(0, 5), box_label, Color.WHITE)
 		_:
 			NetGadgets.draw(canvas, thing, rect, _font)
 	if selected:

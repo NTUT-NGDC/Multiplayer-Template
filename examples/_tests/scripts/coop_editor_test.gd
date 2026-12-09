@@ -105,6 +105,32 @@ func _test_round_trip() -> void:
 	fourth.things.remove_at(fourth.things.find(_thing_named(fourth, "Portal2")))
 	_check("傳送門" in fourth.problem(), "傳送門只有一個：提醒（%s）" % fourth.problem())
 
+	# 箱子、大箱子
+	var box_map: CoopMap = CoopMap.read(LEVEL)
+	box_map.add_thing("box", Vector2i(20, 39))
+	var big_idx: int = box_map.add_thing("big_box", Vector2i(32, 39))
+	box_map.things[big_idx]["values"]["players_needed"] = 3
+	box_map.things[big_idx]["values"]["label"] = "冰箱"
+	_check(box_map.write(TEMP) == OK, "存檔：加上箱子、大箱子")
+	var read_back: CoopMap = CoopMap.read(TEMP)
+	var rb_box: Dictionary = _thing_named(read_back, "Box1") if read_back != null else {}
+	var rb_big: Dictionary = _thing_named(read_back, "BigBox1") if read_back != null else {}
+	_check(
+		not rb_box.is_empty() and not rb_big.is_empty()
+		and rb_big["values"]["players_needed"] == 3 and rb_big["values"]["label"] == "冰箱"
+		and CoopMap.footprint(rb_box) == Vector2i(3, 3) and CoopMap.footprint(rb_big) == Vector2i(8, 4),
+		"存了再讀：箱子、大箱子都在，數值與格數對"
+	)
+	var box_level: Node = (ResourceLoader.load(TEMP, "", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene).instantiate()
+	var b_node: Carryable = box_level.get_node_or_null("Box1") as Carryable
+	var big_node: Carryable = box_level.get_node_or_null("BigBox1") as Carryable
+	_check(
+		b_node != null and b_node.side_view and b_node.players_needed == 1
+		and big_node != null and big_node.side_view and big_node.players_needed == 3 and big_node.label == "冰箱",
+		"關卡：Box1、BigBox1 是 Carryable，side_view、人數、字都對"
+	)
+	box_level.free()
+
 
 func _test_editor() -> void:
 	LevelEditor.forget_sessions()
@@ -212,6 +238,18 @@ func _test_editor() -> void:
 	await get_tree().process_frame
 	_check(not editor.is_testing(), "編輯器：停止試玩")
 	_check(editor.call("_can_delete_map", NetConfig.current().first_map()) != "", "編輯器：開房時用的那張不能刪")
+	editor.set_tool(13)                                           # 大箱子
+	editor.place(Vector2i(85, 39))
+	var grid: GridContainer = panel.get("_grid")
+	var labels_text: Array[String] = []
+	for child: Node in grid.get_children():
+		if child is Label:
+			labels_text.append((child as Label).text)
+	_check(
+		map.things[-1]["kind"] == "big_box" and panel.visible
+		and labels_text.has("要幾個人才抬得動") and labels_text.has("箱子上的字"),
+		"編輯器：放一個大箱子，右邊面板看得到「要幾個人才抬得動」和「箱子上的字」（%s）" % str(labels_text)
+	)
 	editor.new_map()
 	(editor.get("_name_edit") as LineEdit).text = "_刪除測試"
 	var saved: String = editor.save_map()

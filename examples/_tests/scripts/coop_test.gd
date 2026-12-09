@@ -36,6 +36,23 @@ func _run() -> void:
 	await _frames(60)
 	_check(absf(me.global_position.x - dummy.global_position.x) < 6.0 and me.global_position.y < dummy.global_position.y - 25.0, "疊羅漢：站在假人頭上不會滑下來（差 %.0f px）" % (me.global_position.x - dummy.global_position.x))
 	_check(_mover(me).standing_on == dummy, "疊羅漢：腳下踩的是假人（可以從頭上起跳）")
+	var bottom_y: float = dummy.global_position.y
+	var bottom_top: float = bottom_y
+	dummy.input.jump_count += 1
+	for i: int in 30:
+		await get_tree().physics_frame
+		bottom_top = minf(bottom_top, dummy.global_position.y)
+	_check(bottom_y - bottom_top < 4.0, "疊羅漢：下面的人被踩著跳不起來（離地 %.0f px）" % (bottom_y - bottom_top))
+	var top_y: float = me.global_position.y
+	var top_top: float = top_y
+	Input.action_press(&"attack")
+	await _frames(2)
+	Input.action_release(&"attack")
+	for i: int in 30:
+		await get_tree().physics_frame
+		top_top = minf(top_top, me.global_position.y)
+	_check(top_y - top_top > 40.0, "疊羅漢：上面的人可以從頭上起跳（跳高 %.0f px）" % (top_y - top_top))
+	await _frames(60)
 
 	# 高牆上的壓力板：門打開就不會再關
 	var gate1: CoopGate = _level.get_node("Gate1")
@@ -124,6 +141,79 @@ func _run() -> void:
 	_check(distance < chain.length + 40.0, "鏈子：離太遠會被拉回來（剩 %.0f px）" % distance)
 	_check(me.has_meta(&"partner") and me.get_meta(&"partner") == dummy, "鏈子：綁在一起的人互相是 partner（復活先找他）")
 	chain.enabled = false
+
+	# 壓力板算箱子：箱子掉上去會開門、搬起來就不算、關掉 count_boxes 就不算
+	me.teleport(Vector2(400, 610))
+	dummy.teleport(Vector2(1415, 624))
+	await _frames(10)
+	var box_scene: PackedScene = load("res://examples/coop/features/box/box.tscn") as PackedScene
+	var box: Carryable = box_scene.instantiate() as Carryable
+	box.position = plate2.global_position + Vector2(0, -64)
+	_level.add_child(box)
+	await _frames(45)
+	_check(plate2.count == 1 and gate2.opened, "壓力板算箱子：箱子掉到壓力板上，門打開")
+
+	dummy.input.interact_held = true
+	await _frames(1)
+	dummy.input.interact_held = false
+	await _frames(15)
+	_check(box.is_carried() and plate2.count == 0 and not gate2.opened, "壓力板算箱子：搬起來後不算在壓力板上，門關起來")
+
+	box.queue_free()
+	await _frames(2)
+	plate2.count_boxes = false
+	var box2: Carryable = box_scene.instantiate() as Carryable
+	box2.position = plate2.global_position + Vector2(0, -64)
+	_level.add_child(box2)
+	await _frames(45)
+	_check(plate2.count == 0 and not gate2.opened, "壓力板算箱子：關掉 count_boxes 時，箱子壓上去不算")
+	box2.queue_free()
+	await _frames(2)
+	plate2.count_boxes = true
+
+	# 重量往下傳：站在壓著板子的箱子上、疊羅漢站在別人頭上，都算
+	var old_needed: int = plate2.needed
+	plate2.needed = 2
+	var box3: Carryable = box_scene.instantiate() as Carryable
+	box3.position = plate2.global_position + Vector2(0, -64)
+	_level.add_child(box3)
+	await _frames(45)
+	me.teleport(box3.global_position + Vector2(0, -box3.size.y / 2.0 - me.radius - 2.0))
+	await _frames(30)
+	_check(_mover(me).standing_on == box3 and plate2.count == 2 and gate2.opened, "壓力板：箱子壓著、人站在箱子上，兩個都算（%d/2）" % plate2.count)
+	box3.queue_free()
+	me.teleport(Vector2(400, 610))
+	await _frames(5)
+	dummy.teleport(plate2.global_position + Vector2(0, -20))
+	await _frames(20)
+	me.teleport(dummy.global_position + Vector2(0, -dummy.radius - me.radius - 2.0))
+	await _frames(30)
+	_check(_mover(me).standing_on == dummy and plate2.count == 2 and gate2.opened, "壓力板：疊羅漢站在別人頭上也算（%d/2）" % plate2.count)
+
+	# 疊在箱子上（人 → 人 → 箱子 → 板子）：每一幀都要是 3，門不能閃
+	me.teleport(Vector2(400, 610))
+	dummy.teleport(Vector2(400, 624))
+	plate2.needed = 3
+	var box4: Carryable = box_scene.instantiate() as Carryable
+	box4.position = plate2.global_position + Vector2(0, -64)
+	_level.add_child(box4)
+	await _frames(45)
+	dummy.teleport(box4.global_position + Vector2(0, -box4.size.y / 2.0 - dummy.radius - 2.0))
+	await _frames(20)
+	me.teleport(dummy.global_position + Vector2(0, -dummy.radius - me.radius - 2.0))
+	await _frames(20)
+	var lowest: int = 99
+	var below_ok: bool = true
+	for i: int in 120:
+		await _frames(1)
+		lowest = mini(lowest, plate2.count)
+		below_ok = below_ok and _mover(dummy).standing_on == box4
+	_check(lowest == 3 and below_ok, "壓力板：疊在箱子上（人→人→箱子），2 秒內一直是 3（最少 %d）" % lowest)
+	box4.queue_free()
+	plate2.needed = old_needed
+	me.teleport(Vector2(400, 610))
+	dummy.teleport(Vector2(1415, 624))
+	await _frames(10)
 
 	# 全員到終點
 	var net_round: NetRound = _level.get_node("NetRound")

@@ -18,21 +18,25 @@ const SCENES: Dictionary[String, String] = {
 	"coin": "res://addons/ngdc_net/pickup/pickup.tscn",
 	"bounce": "res://addons/ngdc_net/bounce/bounce_pad.tscn",
 	"portal": "res://addons/ngdc_net/portal/portal.tscn",
+	"box": "res://examples/coop/features/box/box.tscn",
+	"big_box": "res://examples/coop/features/box/big_box.tscn",
 }
 ## 種類 → 中文名字
-const NAMES: Dictionary[String, String] = {"gate": "門", "plate": "壓力板", "checkpoint": "重生旗", "enemy": "巡邏怪", "goal": "終點", "coin": "金幣", "bounce": "彈跳板", "portal": "傳送門"}
+const NAMES: Dictionary[String, String] = {"gate": "門", "plate": "壓力板", "checkpoint": "重生旗", "enemy": "巡邏怪", "goal": "終點", "coin": "金幣", "bounce": "彈跳板", "portal": "傳送門", "box": "箱子", "big_box": "大箱子"}
 ## 種類 → 節點名字的開頭
-const NODE_NAMES: Dictionary[String, String] = {"gate": "Gate", "plate": "Plate", "checkpoint": "Checkpoint", "enemy": "Enemy", "goal": "Goal", "coin": "Coin", "bounce": "Bounce", "portal": "Portal"}
+const NODE_NAMES: Dictionary[String, String] = {"gate": "Gate", "plate": "Plate", "checkpoint": "Checkpoint", "enemy": "Enemy", "goal": "Goal", "coin": "Coin", "bounce": "Bounce", "portal": "Portal", "box": "Box", "big_box": "BigBox"}
 ## 右邊面板改的欄位（種類 → 欄位；中文名字讀那個腳本 @export 上面的 ## 註解；金幣、彈跳板、傳送門在 NetGadgets）
 const FIELDS: Dictionary[String, Array] = {
 	"gate": ["group", "need_all", "stay_open"],
-	"plate": ["group", "needed"],
+	"plate": ["group", "needed", "count_boxes"],
 	"checkpoint": [],
 	"enemy": ["speed", "start_direction", "turn_at_ledge"],
 	"goal": ["needed"],
+	"box": ["throw_speed"],
+	"big_box": ["players_needed", "label"],
 }
 ## 占幾格（門用「直／橫」「長度」，金幣、彈跳板、傳送門問 NetGadgets，不在這裡）
-const FOOTPRINTS: Dictionary[String, Vector2i] = {"plate": Vector2i(4, 1), "checkpoint": Vector2i(2, 6), "enemy": Vector2i(2, 2), "goal": Vector2i(8, 6)}
+const FOOTPRINTS: Dictionary[String, Vector2i] = {"plate": Vector2i(4, 1), "checkpoint": Vector2i(2, 6), "enemy": Vector2i(2, 2), "goal": Vector2i(8, 6), "box": Vector2i(3, 3), "big_box": Vector2i(8, 4)}
 ## 「規則」「介面」頁改的：節點 → 欄位（照這個順序）
 const SETTINGS: Dictionary[String, Array] = {
 	"Chain": ["enabled", "length"],

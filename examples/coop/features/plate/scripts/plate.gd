@@ -6,11 +6,19 @@ extends Zone
 
 ## 第幾組：跟同一組的機關門連在一起
 @export_range(1, 8, 1) var group: int = 1
+## 箱子壓在上面也算（一個箱子算一個人）；搬在手上的不算
+@export var count_boxes: bool = true
 
 ## 感應範圍左右各縮進幾像素（從旁邊擦到不算）
 const INSET: float = 6.0
 ## 腳離板子底多近才算踩著（像素）
 const FOOT_GAP: float = 6.0
+## 往下找最多幾層（疊羅漢＋箱子，再多就不算）
+const MAX_STACK: int = 8
+## 離開要連續多久不在上面才扣掉（秒）：連線時位置抖一下、小跳一下，門不會閃
+const RELEASE_TIME: float = 0.2
+
+var _missing: Dictionary = {}                                      # 東西 → 已經連續幾秒不在上面
 
 
 func _init() -> void:
@@ -26,6 +34,7 @@ func _ready() -> void:
 	shape.shape = rect
 	add_child(shape)
 	super()
+	_label.z_index = 10                                            # 字畫在最前面（箱子、人都蓋不住）
 
 
 ## 進來不馬上算：每幀看誰的腳踩在板子上（_physics_process）
@@ -33,22 +42,61 @@ func _on_body_entered(_body: Node2D) -> void:
 	pass
 
 
-func _on_body_exited(_body: Node2D) -> void:
-	pass
+func _on_body_exited(body: Node2D) -> void:
+	if Net.is_host() and (not is_instance_valid(body) or not body.is_inside_tree() or body.is_queued_for_deletion()):
+		_missing.erase(body)
+		super._on_body_exited(body)
 
 
-func _physics_process(_delta: float) -> void:
+## 這個東西算不算：原本的群組（玩家）加上開啟時的箱子
+func _counts(body: Node2D) -> bool:
+	return super(body) or (count_boxes and body is Carryable)
+
+
+func _physics_process(delta: float) -> void:
 	if not Net.is_host():
 		return
-	var standing: Array[Node2D] = []
+	var on_plate: Array[Node2D] = []                               # 腳直接踩在板子上的（算不算都放進來，上面的人踩著它也算）
 	for body: Node2D in get_overlapping_bodies():
-		if body.is_in_group(count_group) and _feet_on_plate(body):
+		if body is RigidBody2D and is_instance_valid(body) and not body.is_queued_for_deletion() and _feet_on_plate(body):   # 只看會動的（玩家、箱子）：地板、牆也碰得到板子
+			on_plate.append(body)
+	var standing: Array[Node2D] = []
+	for body: Node2D in on_plate:
+		if _counts(body):
 			standing.append(body)
+	for node: Node in get_tree().get_nodes_in_group("players"):    # 重量往下傳：站在箱子上、別人頭上，最底下壓在板子上就算
+		var player: NetPlayer = node as NetPlayer
+		if player != null and not standing.has(player) and _counts(player) and _stands_on(player, on_plate):
+			standing.append(player)
 	for body: Node2D in bodies_inside():
-		if not standing.has(body):
+		if standing.has(body):
+			_missing.erase(body)
+			continue
+		var away: float = float(_missing.get(body, 0.0)) + delta
+		_missing[body] = away
+		if away >= RELEASE_TIME or not is_instance_valid(body):
+			_missing.erase(body)
 			super._on_body_exited(body)
 	for body: Node2D in standing:
 		super._on_body_entered(body)                               # 已經在裡面的不會重算
+
+
+## 這個玩家腳下踩的東西一路往下找（疊羅漢、站在箱子上），最底下有沒有壓在板子上
+func _stands_on(player: NetPlayer, on_plate: Array[Node2D]) -> bool:
+	if player.is_held() or not player.visible:
+		return false
+	var current: Node = player
+	for step: int in MAX_STACK:
+		var mover: PlatformMover = current.get_node_or_null("Mover") as PlatformMover
+		if mover == null or not mover.on_floor:
+			return false
+		var below: Node2D = mover.standing_on as Node2D
+		if below == null or not is_instance_valid(below):
+			return false
+		if on_plate.has(below):
+			return true
+		current = below
+	return false
 
 
 ## 腳（碰撞形狀的底）有沒有踩到板子底下那層

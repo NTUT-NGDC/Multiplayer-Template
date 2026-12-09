@@ -93,8 +93,13 @@ func bodies_inside() -> Array[Node2D]:
 	return _inside.duplicate()
 
 
+## 這個東西算不算（預設：在 count_group 群組裡的）。子類別可以改寫
+func _counts(body: Node2D) -> bool:
+	return body.is_in_group(count_group)
+
+
 func _on_body_entered(body: Node2D) -> void:
-	if not body.is_in_group(count_group) or _inside.has(body):
+	if not _counts(body) or _inside.has(body):
 		return
 	_inside.append(body)
 	Net.emit_everywhere(self, &"entered", [body])
