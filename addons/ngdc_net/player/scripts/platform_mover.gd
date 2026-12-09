@@ -30,6 +30,9 @@ var on_floor: bool = false
 ## 腳下踩的東西（地板、別的玩家、箱子；沒踩東西＝null）
 var standing_on: Object = null
 
+## 頭上的人離我多近算「站在我頭上」（兩個人碰在一起的距離再多幾像素）
+const HEAD_GAP: float = 6.0
+
 var _coyote: float = 0.0
 var _buffer: float = 0.0
 
@@ -43,9 +46,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var was_on_floor: bool = on_floor
-	var hit: KinematicCollision2D = KinematicCollision2D.new()
-	on_floor = _body.test_move(_body.global_transform, Vector2(0, 2), hit)   # 往下 2 像素會撞到東西＝站在地上
-	standing_on = hit.get_collider() if on_floor else null
+	_find_floor()
 	if not NetPlayer.moves_here(_body) or _input == null:
 		return
 	if on_floor and not was_on_floor:
@@ -56,12 +57,54 @@ func _physics_process(delta: float) -> void:
 	var rate: float = acceleration if on_floor else air_acceleration
 	var carry: float = _ground_speed()                                     # 踩在會動的東西上（別人頭上）：跟著走
 	velocity.x = move_toward(velocity.x - carry, _input.move.x * speed, rate * delta) + carry
-	if _buffer > 0.0 and _coyote > 0.0:
+	if _buffer > 0.0 and _coyote > 0.0 and not someone_on_head():   # 頭上有人站著：被壓住跳不起來
 		velocity.y = -jump_speed
 		_buffer = 0.0
 		_coyote = 0.0
 		jumped.emit()
 	_body.linear_velocity = velocity
+
+
+## 往下 2 像素會撞到東西＝站在地上。
+## 撞到的面要朝上才算腳下：疊羅漢時頭上的人跟我貼著，有時候會先撞到他（面朝下），
+## 那就先忽略他再找一次，不然會以為自己「踩在頭上的人身上」
+func _find_floor() -> void:
+	on_floor = false
+	standing_on = null
+	var skipped: Array[PhysicsBody2D] = []
+	for i: int in 3:
+		var hit: KinematicCollision2D = KinematicCollision2D.new()
+		if not _body.test_move(_body.global_transform, Vector2(0, 2), hit):
+			break
+		if hit.get_normal().y < -0.3:                                # 朝上的面（地板、箱子頂、別人的頭）
+			on_floor = true
+			standing_on = hit.get_collider()
+			break
+		var other: PhysicsBody2D = hit.get_collider() as PhysicsBody2D
+		if other == null:
+			break
+		_body.add_collision_exception_with(other)
+		skipped.append(other)
+	for other: PhysicsBody2D in skipped:
+		_body.remove_collision_exception_with(other)
+
+
+## 有沒有別的玩家站在我頭上（左右對齊、高度剛好貼著）。
+## 有的話跳不起來：連線時別台的角色只有頭頂是硬的，下面的人一跳會穿過去、落在他頭上又能跳，
+## 兩台互相把對方往上推就會一直往上跳；同一台的 1P、2P 也照這個規則，比較好懂
+func someone_on_head() -> bool:
+	var me: NetPlayer = _body as NetPlayer
+	if me == null:
+		return false
+	for node: Node in me.get_tree().get_nodes_in_group("players"):
+		var other: NetPlayer = node as NetPlayer
+		if other == null or other == me or other.collision_layer == 0 or not other.visible:
+			continue
+		var reach: float = me.radius + other.radius
+		var above: float = me.global_position.y - other.global_position.y   # 正的＝對方在上面
+		if absf(me.global_position.x - other.global_position.x) < reach * 0.8 and above > reach * 0.5 and above < reach + HEAD_GAP:
+			return true
+	return false
 
 
 ## 腳下的東西往左右走多快（踩在別人頭上時跟著走）
