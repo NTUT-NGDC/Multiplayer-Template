@@ -25,7 +25,7 @@
 1. 按上方綠色的 **Use this template → Create a new repository** 開自己的 repo（這週不強制分組，可以一個人做）
 2. clone 下來，用 Godot 匯入 `project.godot`
 3. 先一個人測：打開 `examples/tag/levels/tag.tscn` 按 `F6`，再按 **Enter**，第二個人（2P）就加入。1P 用 WASD 移動、空白鍵衝刺、E 開關門；2P 用方向鍵、右 Ctrl、Enter。想玩炸彈版：TagRules 的「規則」改成「炸彈」
-4. 再測連線：選單 **除錯 → 自訂執行實例** → 打勾「啟用多個實例」，數量填 2，按 `F5`。每個視窗都會到標題 → 開始遊戲 → **大廳**。一個按「開房」，另一個在清單點房間加入，主機按「開始」（大廳裡按「＋同一台電腦第二個人」，每個視窗都能多一個 2P）
+4. 再測連線：找鄰座用**兩台電腦**，兩邊都按 `F5` → 開始遊戲 → **大廳**。一個按「開房」，另一個在清單點房間加入，主機按「開始」（大廳裡按「＋同一台電腦第二個人」，每台都能多一個 2P）。平常做東西用第 3 步的單機雙人測就好
 5. 玩一局鬼抓人，再看 [examples/tag/README.md](examples/tag/README.md)「不寫程式可以改什麼」。合作的平台範例「一起過關」：打開 `examples/coop/levels/coop.tscn` 按 `F6`（[README](examples/coop/README.md)）
    兩個範例都有**關卡編輯器**（`map_editor/map_editor.tscn` 按 `F6`）：畫地圖、放機關、改規則，存了就是一關
 6. 填 **[docs/game_overview.md](docs/game_overview.md)**：一句話、「我的動作會改變別人的什麼？」、規則表、訊息設計表

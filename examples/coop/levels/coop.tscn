@@ -2,7 +2,10 @@
 
 [ext_resource type="Script" path="res://examples/coop/features/ground/scripts/ground.gd" id="1_ground"]
 [ext_resource type="PackedScene" path="res://examples/coop/features/gate/gate.tscn" id="2_gate"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/bounce/bounce_pad.tscn" id="2_osffo"]
+[ext_resource type="PackedScene" path="res://addons/ngdc_net/pickup/pickup.tscn" id="2_q5k5u"]
 [ext_resource type="PackedScene" path="res://examples/coop/features/plate/plate.tscn" id="3_plate"]
+[ext_resource type="PackedScene" path="res://examples/coop/features/box/box.tscn" id="3_q5k5u"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/respawn/checkpoint.tscn" id="4_flag"]
 [ext_resource type="PackedScene" path="res://addons/ngdc_net/patrol/patrol_enemy.tscn" id="5_enemy"]
 [ext_resource type="PackedScene" path="res://examples/coop/features/goal/goal.tscn" id="6_goal"]
@@ -20,7 +23,30 @@
 
 [node name="Ground" type="StaticBody2D" parent="." unique_id=1397628809]
 script = ExtResource("1_ground")
-blocks = Array[Rect2]([Rect2(1600, 0, 16, 480), Rect2(640, 496, 64, 48), Rect2(2464, 528, 352, 32), Rect2(2144, 576, 224, 32), Rect2(2912, 576, 224, 32), Rect2(16, 640, 2064, 80), Rect2(3200, 640, 624, 80)])
+blocks = Array[Rect2]([Rect2(1600, 0, 16, 480), Rect2(2352, 448, 16, 160), Rect2(640, 496, 64, 48), Rect2(2464, 528, 352, 32), Rect2(2144, 576, 208, 32), Rect2(2912, 576, 224, 32), Rect2(16, 640, 2064, 80), Rect2(3200, 640, 624, 80)])
+
+[node name="Coin3" parent="." unique_id=1187938229 instance=ExtResource("2_q5k5u")]
+position = Vector2(2256, 208)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Coin2" parent="." unique_id=1701626710 instance=ExtResource("2_q5k5u")]
+position = Vector2(2256, 336)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Coin1" parent="." unique_id=932944706 instance=ExtResource("2_q5k5u")]
+position = Vector2(2256, 464)
+collision_layer = 0
+collision_mask = 4
+
+[node name="Bounce1" parent="." unique_id=1871420401 instance=ExtResource("2_osffo")]
+position = Vector2(2264, 568)
+collision_layer = 0
+collision_mask = 5
+
+[node name="Box1" parent="." unique_id=648634290 instance=ExtResource("3_q5k5u")]
+position = Vector2(424, 616)
 
 [node name="Gate1" parent="." unique_id=695583026 instance=ExtResource("2_gate")]
 position = Vector2(664, 592)
@@ -37,6 +63,7 @@ group = 2
 position = Vector2(672, 488)
 collision_layer = 0
 collision_mask = 5
+needed = 0
 
 [node name="Plate2" parent="." unique_id=235770283 instance=ExtResource("3_plate")]
 position = Vector2(1472, 632)
@@ -68,11 +95,6 @@ collision_mask = 4
 [node name="Enemy1" parent="." unique_id=1909758784 instance=ExtResource("5_enemy")]
 position = Vector2(2624, 512)
 collision_layer = 8
-
-[node name="Enemy2" parent="." unique_id=209595455 instance=ExtResource("5_enemy")]
-position = Vector2(3440, 624)
-collision_layer = 8
-start_direction = 0
 
 [node name="Goal" parent="." unique_id=1857591216 instance=ExtResource("6_goal")]
 position = Vector2(3712, 592)
@@ -114,11 +136,10 @@ respawner = NodePath("../Respawner")
 
 [node name="ScoreBoard" parent="." unique_id=902114377 instance=ExtResource("15_score")]
 announce_on_time_up = false
-show_board = false
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=228665058]
-process_callback = 0
 position = Vector2(640, 360)
+process_callback = 0
 script = ExtResource("13_camera")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1521807230]
